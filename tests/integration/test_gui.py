@@ -177,3 +177,119 @@ def test_main_window_replay_from_end_and_selection_stops_timer(qapp: QApplicatio
     assert window._playing is False
     assert not window._timer.isActive()
     window.close()
+
+def test_main_window_selection_edge_cases_and_slider_signal(qapp: QApplication) -> None:
+    from src.geometry_framework import GeometryValidationError
+
+    dag = build_euclid_catalog()
+    window = EuclidMainWindow(dag)
+    window.show()
+    qapp.processEvents()
+
+    # Item with missing/empty UserRole
+    empty_role_item = QTreeWidgetItem(["Unknown"])
+    with pytest.raises((KeyError, ValueError, LookupError, GeometryValidationError)):
+        window._on_proposition_selected(empty_role_item, None)
+
+    # Item with a non-existent prop_id
+    missing_item = QTreeWidgetItem(["Missing"])
+    missing_item.setData(0, Qt.ItemDataRole.UserRole, "NON_EXISTENT_PROP")
+    with pytest.raises((KeyError, ValueError, LookupError, GeometryValidationError)):
+        window._on_proposition_selected(missing_item, None)
+
+    # Emit sliderMoved directly and test boundary clamps
+    for pos in (-50, 0, 500, 1000, 1500):
+        window._scrubber.sliderMoved.emit(pos)
+        qapp.processEvents()
+
+    window.close()
+
+
+def test_main_window_empty_dag_and_controls_without_animator(qapp: QApplication) -> None:
+    window = EuclidMainWindow(EuclidDAG())
+    window.show()
+    qapp.processEvents()
+
+    assert window._animator is None
+    window._toggle_playback()
+    window._reset_playback()
+    window._on_scrub(500)
+    window._on_tick()
+    qapp.processEvents()
+
+    assert window._playing is False
+    assert not window._timer.isActive()
+    window.close()
+
+def test_canvas_unlabeled_point_and_none_frame(qapp: QApplication) -> None:
+    from src.geometry_framework import Point2D
+    from src.gui.canvas import ProofCanvas
+    from src.services import AnimationFrame, ProofStep, StepKind
+
+    canvas = ProofCanvas()
+    canvas.resize(640, 420)
+    canvas.show()
+
+    # None frame
+    canvas.set_frame(None)
+    canvas.repaint()
+    qapp.processEvents()
+
+    # Unlabeled Point2D (covers `if entity.label:` false branch)
+    step = ProofStep(
+        step_id="S1",
+        title="Unlabeled point",
+        justification="Test",
+        kind=StepKind.GIVEN,
+        entities=(Point2D(1.0, 2.0, label=""),),
+    )
+    frame = AnimationFrame(
+        prop_id="I.1",
+        step_index=0,
+        total_steps=1,
+        progress=0.5,
+        step=step,
+        completed_steps=(),
+    )
+    canvas.set_frame(frame)
+    canvas.repaint()
+    qapp.processEvents()
+
+    canvas.close()
+
+def test_canvas_degenerate_short_line_branch(qapp: QApplication) -> None:
+    from src.geometry_framework import GeometryValidationError, Line2D, Point2D
+    from src.gui.canvas import ProofCanvas
+    from src.services import ProofAnimator, ProofNode, ProofStep, StepKind
+
+    with pytest.raises(GeometryValidationError):
+        Line2D(Point2D(0.0, 0.0, "A"), Point2D(1e-12, 0.0, "B"))
+
+    valid_line = Line2D(Point2D(0.0, 0.0, "A"), Point2D(1.0, 0.0, "B"))
+    node = ProofNode(
+        prop_id="SHORT.1",
+        book=1,
+        title="Short Line",
+        statement="Valid line for canvas rendering.",
+        prerequisites=(),
+        steps=(
+            ProofStep(
+                step_id="SHORT.1.1",
+                title="Line",
+                justification="Given",
+                kind=StepKind.GIVEN,
+                entities=(valid_line,),
+            ),
+        ),
+    )
+
+    canvas = ProofCanvas()
+    canvas.resize(640, 420)
+    canvas.show()
+
+    animator = ProofAnimator(node)
+    canvas.set_frame(animator.seek(0, 1.0))
+    canvas.repaint()
+    qapp.processEvents()
+
+    canvas.close()
