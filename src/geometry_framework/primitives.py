@@ -82,3 +82,46 @@ class Vec2:
     def perpendicular(self) -> Vec2:
         """Return a 90-degree counterclockwise rotated vector."""
         return Vec2(-self.y, self.x)
+    
+@dataclass(frozen=True)
+class Point2D:
+    """Immutable 2D Euclidean point."""
+
+    x: float
+    y: float
+    label: str = ""
+
+    def __post_init__(self) -> None:
+        px = _validate_finite_number(self.x, "x")
+        py = _validate_finite_number(self.y, "y")
+        if not isinstance(self.label, str):
+            raise GeometryValidationError("label must be a string.")
+        object.__setattr__(self, "x", px)
+        object.__setattr__(self, "y", py)
+
+    def to_vec(self) -> Vec2:
+        """Convert point to position vector from origin."""
+        return Vec2(self.x, self.y)
+
+    def translate(self, offset: Vec2, label: str | None = None) -> Point2D:
+        """Translate point by *offset* vector."""
+        if not isinstance(offset, Vec2):
+            raise GeometryValidationError("offset must be a Vec2.")
+        next_label = self.label if label is None else label
+        return Point2D(self.x + offset.x, self.y + offset.y, next_label)
+
+    def distance_to(self, other: Point2D) -> float:
+        """Euclidean distance to *other*."""
+        if not isinstance(other, Point2D):
+            raise GeometryValidationError("other must be a Point2D.")
+        return math.hypot(self.x - other.x, self.y - other.y)
+
+    def is_close(self, other: Point2D, eps: float = EPS) -> bool:
+        """Check whether *other* lies within *eps* of this point."""
+        return self.distance_to(other) <= eps
+
+    def midpoint(self, other: Point2D, label: str = "") -> Point2D:
+        """Compute midpoint between this point and *other*."""
+        if not isinstance(other, Point2D):
+            raise GeometryValidationError("other must be a Point2D.")
+        return Point2D((self.x + other.x) * 0.5, (self.y + other.y) * 0.5, label)
