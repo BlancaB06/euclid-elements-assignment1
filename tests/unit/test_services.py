@@ -262,3 +262,34 @@ def test_catalog_dag_recursive_prerequisites_for_i_11() -> None:
     deps = dag.prerequisites_of("I.11", recursive=True)
 
     assert {"P.1", "P.3", "I.1", "I.2", "I.3"}.issubset(set(deps))
+
+def test_catalog_validation_branches() -> None:
+    from src.geometry_framework import GeometryValidationError, Point2D
+    from src.services.catalog import (
+        build_prop_i_1,
+        build_prop_i_2_segment_transfer,
+        build_prop_i_3_cut_off_segment,
+        build_prop_i_11_perpendicular,
+    )
+
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(4.0, 0.0, "B")
+    origin = Point2D(0.0, 2.0, "O")
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_1(a, a)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_2_segment_transfer(a, a, b)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_3_cut_off_segment(a, b, 0.0)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_3_cut_off_segment(a, b, 10.0)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_11_perpendicular(a, b, origin)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_11_perpendicular(a, b, a)
