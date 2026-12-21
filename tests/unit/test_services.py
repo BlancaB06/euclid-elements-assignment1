@@ -1,5 +1,7 @@
 """Unit tests for the Euclid services layer (DAG, catalog, animator)."""
 
+from __future__ import annotations
+
 import pytest
 
 from src.geometry_framework import GeometryValidationError, Point2D
@@ -12,6 +14,11 @@ from src.services import (
     build_euclid_catalog,
     build_prop_i_1,
     build_prop_i_10_midpoint,
+)
+from src.services.catalog import (
+    build_prop_i_2_segment_transfer,
+    build_prop_i_3_cut_off_segment,
+    build_prop_i_11_perpendicular,
 )
 
 
@@ -49,8 +56,9 @@ def test_proof_step_and_node_validation() -> None:
 def test_dag_registration_ordering_and_cycle_detection() -> None:
     dag = build_euclid_catalog()
     order = dag.topological_order()
-    assert order == ["I.1", "I.10"]
-    assert [n.prop_id for n in dag.all_nodes()] == ["I.1", "I.10"]
+    assert {"P.1", "P.3", "CN.1", "I.1", "I.2", "I.3", "I.10", "I.11"}.issubset(set(order))
+    assert order.index("I.1") < order.index("I.10")
+    assert len(dag.all_nodes()) == len(order)
     assert dag.get("I.1").title
     assert dag.prerequisites_of("I.10", recursive=False) == ["I.1"]
     assert dag.prerequisites_of("I.10", recursive=True) == ["I.1"]
@@ -135,6 +143,7 @@ def test_proof_animator_playback_seek_and_reset() -> None:
     with pytest.raises(GeometryValidationError):
         animator.advance(-0.1)
 
+
 def test_services_extra_branches_for_coverage() -> None:
     dag = EuclidDAG()
     step = _sample_step()
@@ -162,6 +171,7 @@ def test_services_extra_branches_for_coverage() -> None:
     same_frame = animator.advance(0.0)
     assert same_frame.progress == pytest.approx(0.5)
 
+
 def test_catalog_midpoint_geometry_and_error_guards(monkeypatch: pytest.MonkeyPatch) -> None:
     import src.services.catalog as catalog_mod
 
@@ -188,3 +198,67 @@ def test_catalog_midpoint_geometry_and_error_guards(monkeypatch: pytest.MonkeyPa
     monkeypatch.setattr(catalog_mod, "intersect_circles", lambda _c1, _c2: ())
     with pytest.raises(GeometryValidationError, match="(?i)distinct"):
         build_prop_i_1(a, b)
+
+
+def test_prop_i_2_segment_transfer_valid_and_errors() -> None:
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(4.0, 0.0, "B")
+    origin = Point2D(0.0, 3.0, "D")
+
+    node = build_prop_i_2_segment_transfer(origin, a, b)
+    assert node.prop_id == "I.2"
+    assert node.prerequisites == ("P.1", "P.3", "I.1")
+    assert len(node.steps) == 4
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_2_segment_transfer(origin, a, a)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_2_segment_transfer(a, a, b)
+
+
+def test_prop_i_3_cut_off_segment_valid_and_errors() -> None:
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(6.0, 0.0, "B")
+
+    node = build_prop_i_3_cut_off_segment(a, b, 2.0)
+    assert node.prop_id == "I.3"
+    assert node.prerequisites == ("P.3", "I.2")
+    assert len(node.steps) == 3
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_3_cut_off_segment(a, a, 1.0)
+
+    for invalid_length in (0.0, -1.0, 6.0, 9.0):
+        with pytest.raises(GeometryValidationError):
+            build_prop_i_3_cut_off_segment(a, b, invalid_length)
+
+
+def test_prop_i_11_perpendicular_valid_and_errors() -> None:
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(6.0, 0.0, "B")
+    c_mid = Point2D(3.0, 0.0, "C")
+
+    node = build_prop_i_11_perpendicular(a, b, c_mid)
+    assert node.prop_id == "I.11"
+    assert node.prerequisites == ("P.1", "I.1", "I.3")
+    assert len(node.steps) == 4
+
+    # Punct în afara dreptei AB
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_11_perpendicular(a, b, Point2D(3.0, 2.0, "Off"))
+
+    # Punct pe capătul segmentului (distanța 0)
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_11_perpendicular(a, b, a)
+
+    # Segmente degenerate
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_11_perpendicular(a, a, c_mid)
+
+
+def test_catalog_dag_recursive_prerequisites_for_i_11() -> None:
+    dag = build_euclid_catalog()
+    deps = dag.prerequisites_of("I.11", recursive=True)
+
+    assert {"P.1", "P.3", "I.1", "I.2", "I.3"}.issubset(set(deps))
