@@ -101,10 +101,17 @@ def test_proof_animator_playback_seek_and_reset() -> None:
     assert frame.progress == pytest.approx(0.5)
     assert frame.completed_steps == ()
 
-    # Cross step boundaries into step 2
+    # Din (0, 0.5) + 1.0s => (1, 0.5)
     frame = animator.advance(1.0)
-    assert frame.step_index == 2
-    assert len(frame.completed_steps) == 2
+    assert frame.step_index == 1
+    assert frame.progress == pytest.approx(0.5)
+    assert len(frame.completed_steps) == 1
+
+    # Din (1, 0.5) + 1.5s => (3, 0.0) (0.5s -> pas 2, 1.0s -> pas 3)
+    frame = animator.advance(1.5)
+    assert frame.step_index == 3
+    assert frame.progress == pytest.approx(0.0)
+    assert len(frame.completed_steps) == 3
 
     # Seek and clamp progress
     frame = animator.seek(3, 1.5)
