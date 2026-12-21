@@ -193,3 +193,22 @@ def test_geometry_edge_branches_for_coverage() -> None:
         Circle2D(origin, 2.0),
      )
       assert len(tangent_line) == 1
+
+def test_geometry_remaining_branches_for_99_coverage() -> None:
+    origin = Point2D(0.0, 0.0)
+    assert not origin.is_close(Point2D(1.0, 0.0))
+
+    line = Line2D(origin, Point2D(2.0, 0.0))
+    assert not line.contains_point(Point2D(1.0, 1.0))
+
+    circle = Circle2D(origin, 2.0)
+    assert not circle.contains_point(Point2D(5.0, 0.0))
+
+    # Cazuri de vec2/point fără eroare suplimentară dar cu alte ramuri de etichetă/normă
+    assert Vec2(0.0, 0.0).norm() == 0.0
+    assert origin.midpoint(Point2D(4.0, 0.0)) == Point2D(2.0, 0.0, "")
+
+    # Discriminant negativ la intersecția dreaptă-cerc și cercuri disjuncte/concentrice
+    assert intersect_line_circle(Line2D(Point2D(0.0, 5.0), Point2D(1.0, 5.0)), circle) == ()
+    assert intersect_circles(circle, Circle2D(origin, 1.0)) == ()
+    assert intersect_circles(circle, Circle2D(Point2D(20.0, 0.0), 1.0)) == ()
