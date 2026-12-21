@@ -114,3 +114,82 @@ def test_line_and_circle_intersections() -> None:
         l1.contains_point((0.0, 0.0))  # type: ignore[arg-type]
     with pytest.raises(GeometryValidationError):
         c1.contains_point((0.0, 0.0))  # type: ignore[arg-type]
+
+def test_vec2_norm_sq_and_infinite_validation() -> None:
+    u = Vec2(3.0, 4.0)
+    assert pytest.approx(u.norm_sq()) == 25.0
+
+    with pytest.raises(GeometryValidationError):
+        Vec2(math.inf, 0.0)
+    with pytest.raises(GeometryValidationError):
+        Vec2(0.0, -math.inf)
+    with pytest.raises(GeometryValidationError):
+        _ = u * math.inf
+    with pytest.raises(GeometryValidationError):
+        _ = u * True  # type: ignore[operator]
+
+
+def test_line_and_circle_invalid_types_and_edge_cases() -> None:
+    p = Point2D(0.0, 0.0)
+    q = Point2D(2.0, 0.0)
+
+    with pytest.raises(GeometryValidationError):
+        Line2D((0.0, 0.0), q)  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        Line2D(p, (2.0, 0.0))  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        Circle2D((0.0, 0.0), 1.0)  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        Circle2D(p, -1.0)
+    with pytest.raises(GeometryValidationError):
+        Circle2D(p, math.nan)
+
+    # Cazuri de tangență / coliniaritate suplimentare pentru ramuri
+    c_a = Circle2D(Point2D(0.0, 0.0), 2.0)
+    c_b = Circle2D(Point2D(0.0, 3.0), 1.0)
+    pts_cc = intersect_circles(c_a, c_b)
+    assert len(pts_cc) == 1
+    assert pts_cc[0].is_close(Point2D(0.0, 2.0))
+
+    line_y = Line2D(Point2D(0.0, -5.0), Point2D(0.0, 5.0))
+    pts_lc = intersect_line_circle(line_y, Circle2D(Point2D(0.0, 0.0), 2.0))
+    assert len(pts_lc) == 2
+
+    line_tangent_y = Line2D(Point2D(2.0, -5.0), Point2D(2.0, 5.0))
+    pts_lc_tan = intersect_line_circle(line_tangent_y, Circle2D(Point2D(0.0, 0.0), 2.0))
+    assert len(pts_lc_tan) == 1
+
+def test_geometry_edge_branches_for_coverage() -> None:
+      origin = Point2D(0.0, 0.0)
+      unit_x = Point2D(1.0, 0.0)
+
+      assert pytest.approx(Vec2(3.0, 4.0).norm_sq()) == 25.0
+
+      for bad in (math.inf, -math.inf):
+        with pytest.raises(GeometryValidationError):
+            Vec2(bad, 0.0)
+        with pytest.raises(GeometryValidationError):
+            _ = Vec2(1.0, 0.0) * bad
+
+      with pytest.raises(GeometryValidationError):
+        _ = Vec2(1.0, 0.0) * True  # type: ignore[operator]
+      with pytest.raises(GeometryValidationError):
+        Line2D((0.0, 0.0), unit_x)  # type: ignore[arg-type]
+      with pytest.raises(GeometryValidationError):
+        Line2D(origin, (1.0, 0.0))  # type: ignore[arg-type]
+      with pytest.raises(GeometryValidationError):
+        Circle2D((0.0, 0.0), 1.0)  # type: ignore[arg-type]
+      with pytest.raises(GeometryValidationError):
+        Circle2D(origin, -1.0)
+      with pytest.raises(GeometryValidationError):
+        Circle2D(origin, math.nan)
+
+      tangent_circles = intersect_circles(Circle2D(origin, 2.0), Circle2D(Point2D(0.0, 3.0), 1.0))
+      assert len(tangent_circles) == 1
+      assert tangent_circles[0].is_close(Point2D(0.0, 2.0))
+
+      tangent_line = intersect_line_circle(
+        Line2D(Point2D(2.0, -5.0), Point2D(2.0, 5.0)),
+        Circle2D(origin, 2.0),
+     )
+      assert len(tangent_line) == 1
