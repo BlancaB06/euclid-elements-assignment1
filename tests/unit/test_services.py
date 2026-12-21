@@ -134,3 +134,57 @@ def test_proof_animator_playback_seek_and_reset() -> None:
         animator.seek(99)
     with pytest.raises(GeometryValidationError):
         animator.advance(-0.1)
+
+def test_services_extra_branches_for_coverage() -> None:
+    dag = EuclidDAG()
+    step = _sample_step()
+    dag.register(ProofNode("P1", 1, "One", "Stmt", prerequisites=(), steps=(step,)))
+    dag.register(ProofNode("P2", 1, "Two", "Stmt", prerequisites=("P1",), steps=(step,)))
+    dag.register(ProofNode("P3", 1, "Three", "Stmt", prerequisites=("P1", "P2"), steps=(step,)))
+
+    assert dag.topological_order() == ["P1", "P2", "P3"]
+    assert [n.prop_id for n in dag.all_nodes()] == ["P1", "P2", "P3"]
+    assert dag.prerequisites_of("P3", recursive=True) == ["P1", "P2"]
+    assert dag.prerequisites_of("P3", recursive=False) == ["P1", "P2"]
+
+    with pytest.raises(KeyError):
+        dag.prerequisites_of("MISSING")
+
+    # Acoperă și cazul de avans exact pe ultimul pas (ramura last_idx)
+    node = build_prop_i_1(Point2D(0.0, 0.0, "A"), Point2D(4.0, 0.0, "B"))
+    animator = ProofAnimator(node)
+    animator.seek(len(node.steps) - 1, 0.2)
+    frame = animator.advance(0.3)
+    assert frame.step_index == len(node.steps) - 1
+    assert frame.progress == pytest.approx(0.5)
+
+    # Avans cu delta 0.0 și prag EPS
+    same_frame = animator.advance(0.0)
+    assert same_frame.progress == pytest.approx(0.5)
+
+def test_catalog_midpoint_geometry_and_error_guards(monkeypatch: pytest.MonkeyPatch) -> None:
+    import src.services.catalog as catalog_mod
+
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(6.0, 0.0, "B")
+
+    prop1 = build_prop_i_1(a, b)
+    c = prop1.steps[3].entities[0]
+    assert isinstance(c, Point2D)
+    assert a.distance_to(c) == pytest.approx(6.0)
+    assert b.distance_to(c) == pytest.approx(6.0)
+
+    prop10 = build_prop_i_10_midpoint(a, b)
+    midpoint = prop10.steps[-1].entities[0]
+    assert isinstance(midpoint, Point2D)
+    assert midpoint.is_close(Point2D(3.0, 0.0, "D"))
+
+    # Acoperă ramura `if intersection is None` din build_prop_i_10_midpoint
+    monkeypatch.setattr(catalog_mod, "intersect_lines", lambda _l1, _l2: None)
+    with pytest.raises(GeometryValidationError, match="bisector axis"):
+        build_prop_i_10_midpoint(a, b)
+
+    # Acoperă ramura `if len(intersections) < 2` din build_prop_i_1
+    monkeypatch.setattr(catalog_mod, "intersect_circles", lambda _c1, _c2: ())
+    with pytest.raises(GeometryValidationError, match="distinct"):
+        build_prop_i_1(a, b)
