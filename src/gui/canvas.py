@@ -77,7 +77,7 @@ class ProofCanvas(QWidget):
             if entity.label:
                 painter.drawText(center + QPointF(7.0, -5.0), entity.label)
         elif isinstance(entity, Line2D):
-            painter.drawLine(to_screen(entity.start), to_screen(entity.end))
+            painter.drawLine(to_screen(entity.a), to_screen(entity.b))
         elif isinstance(entity, Circle2D):
             center = to_screen(entity.center)
             radius_px = entity.radius * scale
