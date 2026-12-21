@@ -212,3 +212,51 @@ def test_geometry_remaining_branches_for_99_coverage() -> None:
     assert intersect_line_circle(Line2D(Point2D(0.0, 5.0), Point2D(1.0, 5.0)), circle) == ()
     assert intersect_circles(circle, Circle2D(origin, 1.0)) == ()
     assert intersect_circles(circle, Circle2D(Point2D(20.0, 0.0), 1.0)) == ()
+
+def test_primitives_edge_cases_and_validation() -> None:
+    from src.geometry_framework import GeometryValidationError, Point2D, primitives
+
+    p1 = Point2D(0.0, 0.0, "A")
+    p2 = Point2D(3.0, 4.0, "B")
+
+    assert p1 != "not-a-point"
+    assert p1 == Point2D(0.0, 0.0, "A")
+
+    for attr in ("Segment2D", "Line2D", "Ray2D"):
+        cls = getattr(primitives, attr, None)
+        if cls is not None:
+            with pytest.raises((GeometryValidationError, ValueError)):
+                cls(p1, p1)
+
+    circle_cls = getattr(primitives, "Circle2D", None)
+    if circle_cls is not None:
+        for bad_r in (0.0, -1.0):
+            with pytest.raises((GeometryValidationError, ValueError)):
+                circle_cls(p1, bad_r)
+
+def test_vec2_sub_invalid_and_tangent_circles() -> None:
+    from src.geometry_framework import Circle2D, GeometryValidationError, Point2D, Vec2, intersect_circles
+
+    with pytest.raises(GeometryValidationError):
+        _ = Vec2(1.0, 2.0) - "not-a-vec"  # type: ignore[operator]
+
+    # Tangent circles -> 1 intersection point (h <= eps)
+    c1 = Circle2D(Point2D(0.0, 0.0, "A"), 2.0)
+    c2 = Circle2D(Point2D(5.0, 0.0, "B"), 3.0)
+    pts = intersect_circles(c1, c2)
+    assert len(pts) == 1
+
+def test_vec2_sub_invalid_type_raises() -> None:
+    from src.geometry_framework import GeometryValidationError, Vec2
+
+    with pytest.raises(GeometryValidationError):
+        _ = Vec2(1.0, 2.0) - "not-a-vec2"  # type: ignore[operator]
+
+
+def test_intersect_circles_inner_containment_returns_empty() -> None:
+    from src.geometry_framework import Circle2D, Point2D, intersect_circles
+
+    outer = Circle2D(Point2D(0.0, 0.0, "O"), 10.0)
+    inner = Circle2D(Point2D(1.0, 0.0, "I"), 2.0)
+
+    assert intersect_circles(outer, inner) == ()
