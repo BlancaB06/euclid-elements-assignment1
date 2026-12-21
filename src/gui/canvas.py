@@ -76,9 +76,23 @@ class ProofCanvas(QWidget):
             painter.drawEllipse(center, 4.5, 4.5)
             if entity.label:
                 painter.drawText(center + QPointF(7.0, -5.0), entity.label)
-        elif isinstance(entity, Line2D):
-            painter.drawLine(to_screen(entity.a), to_screen(entity.b))
+        
         elif isinstance(entity, Circle2D):
             center = to_screen(entity.center)
             radius_px = entity.radius * scale
             painter.drawEllipse(center, radius_px, radius_px)
+        elif isinstance(entity, Line2D):
+            p_a = to_screen(entity.a)
+            p_b = to_screen(entity.b)
+            painter.drawLine(p_a, p_b)
+            dx = p_b.x() - p_a.x()
+            dy = p_b.y() - p_a.y()
+            length = (dx * dx + dy * dy) ** 0.5
+            if length > 1e-6:
+                ux, uy = dx / length, dy / length
+                ext_pen = QPen(painter.pen().color(), 1.0, Qt.PenStyle.DotLine)
+                painter.setPen(ext_pen)
+                painter.drawLine(
+                    QPointF(p_a.x() - ux * 40.0, p_a.y() - uy * 40.0),
+                    QPointF(p_b.x() + ux * 40.0, p_b.y() + uy * 40.0),
+                )
