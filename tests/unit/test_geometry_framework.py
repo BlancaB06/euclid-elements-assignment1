@@ -1,0 +1,116 @@
+"""Unit tests for the custom Euclidean geometry framework."""
+
+import math
+import pytest
+
+from src.geometry_framework import (
+    Circle2D,
+    GeometryValidationError,
+    Line2D,
+    Point2D,
+    Vec2,
+    intersect_circles,
+    intersect_line_circle,
+    intersect_lines,
+    orientation,
+)
+
+
+def test_vec2_operations_and_validation() -> None:
+    u = Vec2(3.0, 4.0)
+    v = Vec2(1.0, -2.0)
+
+    assert (u + v) == Vec2(4.0, 2.0)
+    assert (u - v) == Vec2(2.0, 6.0)
+    assert (u * 2.0) == Vec2(6.0, 8.0)
+    assert (2.0 * u) == Vec2(6.0, 8.0)
+    assert pytest.approx(u.dot(v)) == -5.0
+    assert pytest.approx(u.cross(v)) == -10.0
+    assert pytest.approx(u.norm()) == 5.0
+    assert pytest.approx(u.normalized().norm()) == 1.0
+    assert u.perpendicular() == Vec2(-4.0, 3.0)
+
+    with pytest.raises(GeometryValidationError):
+        Vec2(True, 0.0)  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        Vec2(math.nan, 0.0)
+    with pytest.raises(GeometryValidationError):
+        _ = u + (1.0, 2.0)  # type: ignore[operator]
+    with pytest.raises(GeometryValidationError):
+        _ = u - (1.0, 2.0)  # type: ignore[operator]
+    with pytest.raises(GeometryValidationError):
+        _ = u.dot((1.0, 2.0))  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        _ = u.cross((1.0, 2.0))  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        Vec2(0.0, 0.0).normalized()
+
+
+def test_point2d_operations_and_validation() -> None:
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(4.0, 0.0, "B")
+
+    assert a.to_vec() == Vec2(0.0, 0.0)
+    assert pytest.approx(a.distance_to(b)) == 4.0
+    assert a.midpoint(b, "M") == Point2D(2.0, 0.0, "M")
+    assert a.translate(Vec2(1.0, 2.0), "A1") == Point2D(1.0, 2.0, "A1")
+    assert a.translate(Vec2(1.0, 2.0)) == Point2D(1.0, 2.0, "A")
+    assert a.is_close(Point2D(1e-11, 0.0))
+
+    with pytest.raises(GeometryValidationError):
+        Point2D(0.0, 0.0, 123)  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        a.translate((1.0, 2.0))  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        a.distance_to((1.0, 2.0))  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        a.midpoint((1.0, 2.0))  # type: ignore[arg-type]
+
+
+def test_line_and_circle_intersections() -> None:
+    l1 = Line2D(Point2D(0.0, 0.0), Point2D(2.0, 2.0))
+    l2 = Line2D(Point2D(0.0, 2.0), Point2D(2.0, 0.0))
+    l_parallel = Line2D(Point2D(0.0, 1.0), Point2D(2.0, 3.0))
+
+    assert pytest.approx(l1.length()) == math.sqrt(8.0)
+    assert l1.contains_point(Point2D(1.0, 1.0))
+    assert not l1.contains_point(Point2D(1.0, 2.0))
+
+    inter = intersect_lines(l1, l2)
+    assert inter is not None
+    assert inter.is_close(Point2D(1.0, 1.0))
+    assert intersect_lines(l1, l_parallel) is None
+
+    c1 = Circle2D(Point2D(0.0, 0.0), 1.0)
+    c2 = Circle2D(Point2D(1.0, 0.0), 1.0)
+    c_tangent = Circle2D(Point2D(2.0, 0.0), 1.0)
+    c_far = Circle2D(Point2D(10.0, 0.0), 1.0)
+    c_inside = Circle2D(Point2D(0.0, 0.0), 0.2)
+
+    assert c1.contains_point(Point2D(1.0, 0.0))
+    assert len(intersect_circles(c1, c2)) == 2
+    assert len(intersect_circles(c1, c_tangent)) == 1
+    assert intersect_circles(c1, c_far) == ()
+    assert intersect_circles(c1, c_inside) == ()
+    assert intersect_circles(c1, Circle2D(Point2D(1e-12, 0.0), 1.0)) == ()
+
+    line_x = Line2D(Point2D(-5.0, 0.0), Point2D(5.0, 0.0))
+    line_tangent = Line2D(Point2D(-5.0, 1.0), Point2D(5.0, 1.0))
+    line_miss = Line2D(Point2D(-5.0, 5.0), Point2D(5.0, 5.0))
+
+    assert len(intersect_line_circle(line_x, c1)) == 2
+    assert len(intersect_line_circle(line_tangent, c1)) == 1
+    assert intersect_line_circle(line_miss, c1) == ()
+
+    assert orientation(Point2D(0, 0), Point2D(1, 0), Point2D(0, 1)) == 1
+    assert orientation(Point2D(0, 0), Point2D(1, 0), Point2D(0, -1)) == -1
+    assert orientation(Point2D(0, 0), Point2D(1, 0), Point2D(2, 0)) == 0
+
+    with pytest.raises(GeometryValidationError):
+        Line2D(Point2D(0, 0), Point2D(0, 0))
+    with pytest.raises(GeometryValidationError):
+        Circle2D(Point2D(0, 0), 0.0)
+    with pytest.raises(GeometryValidationError):
+        l1.contains_point((0.0, 0.0))  # type: ignore[arg-type]
+    with pytest.raises(GeometryValidationError):
+        c1.contains_point((0.0, 0.0))  # type: ignore[arg-type]
