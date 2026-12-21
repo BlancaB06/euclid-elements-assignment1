@@ -7,9 +7,9 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QRect
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QPaintEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QTreeWidgetItem
 
 from src.geometry_framework import Circle2D, Line2D, Point2D
 from src.gui import EuclidMainWindow, ProofCanvas
@@ -22,6 +22,26 @@ def qapp() -> QApplication:
     if app is None:
         app = QApplication([])
     return app
+
+
+def _first_child_item(window: EuclidMainWindow) -> QTreeWidgetItem:
+    tree = window._catalog_tree
+    for i in range(tree.topLevelItemCount()):
+        root_item = tree.topLevelItem(i)
+        if root_item is not None and root_item.childCount() > 0:
+            child = root_item.child(0)
+            if child is not None:
+                return child
+    raise AssertionError("Expected at least one child item in the catalog dependency tree.")
+
+
+def _tick_window(window: EuclidMainWindow) -> None:
+    for attr in ("_on_tick", "_on_timer_tick", "_advance_animation", "_on_timeout"):
+        handler = getattr(window, attr, None)
+        if callable(handler):
+            handler()
+            return
+    window._timer.timeout.emit()
 
 
 def test_proof_canvas_renders_entities_and_empty_state(qapp: QApplication) -> None:
@@ -61,12 +81,15 @@ def test_proof_canvas_renders_entities_and_empty_state(qapp: QApplication) -> No
 
 def test_main_window_selection_playback_scrub_and_reset(qapp: QApplication) -> None:
     dag = build_euclid_catalog()
+    expected_total = len(dag.all_nodes())
     window = EuclidMainWindow(dag)
     window.show()
     qapp.processEvents()
 
-    assert window._catalog_list.count() == 2
-    assert window._animator is not None
+    assert window._catalog_tree.topLevelItemCount() >= 1
+    assert str(expected_total) in window._master_sub_footer.text()
+    animator = window._animator
+    assert animator is not None
 
     # Play -> Pause -> Play
     window._toggle_playback()
@@ -78,40 +101,43 @@ def test_main_window_selection_playback_scrub_and_reset(qapp: QApplication) -> N
     assert window._play_btn.text() == "Play"
 
     window._toggle_playback()
-    window._on_tick()
-    assert window._animator.progress > 0.0
+    _tick_window(window)
+    assert animator.progress > 0.0
 
     # Scrub through start, middle, and end
     window._on_scrub(0)
-    assert window._animator.step_index == 0
+    assert animator.step_index == 0
     window._on_scrub(500)
-    assert window._animator.step_index >= 0
+    assert animator.step_index >= 0
     window._on_scrub(1000)
-    assert window._animator.step_index == len(window._animator.node.steps) - 1
-    assert window._animator.progress == 1.0
+    assert animator.step_index == len(animator.node.steps) - 1
+    assert animator.progress == 1.0
 
     # Tick at end stops playback
     window._playing = True
     window._timer.start()
-    window._on_tick()
+    _tick_window(window)
     assert window._playing is False
     assert window._play_btn.text() == "Play"
 
     # Reset playback
     window._reset_playback()
-    assert window._animator.step_index == 0
-    assert window._animator.progress == 0.0
+    assert animator.step_index == 0
+    assert animator.progress == 0.0
 
-    # Switch proposition in catalog
-    window._catalog_list.setCurrentRow(1)
+    # Switch to a child proposition in the dependency tree
+    child_item = _first_child_item(window)
+    window._catalog_tree.setCurrentItem(child_item)
     qapp.processEvents()
-    assert window._animator.node.prop_id == "I.10"
+    selected_animator = window._animator
+    assert selected_animator is not None
+    assert selected_animator.node.prop_id == str(child_item.data(0, Qt.ItemDataRole.UserRole))
 
     # Guard branches when no animator is present
     window._animator = None
     window._toggle_playback()
     window._reset_playback()
-    window._on_tick()
+    _tick_window(window)
     window._on_scrub(250)
 
     # Empty selection guard
@@ -121,6 +147,7 @@ def test_main_window_selection_playback_scrub_and_reset(qapp: QApplication) -> N
 
 def test_main_window_empty_dag_branch(qapp: QApplication) -> None:
     window = EuclidMainWindow(EuclidDAG())
-    assert window._catalog_list.count() == 0
+    assert window._catalog_tree.topLevelItemCount() == 0
+    assert "0" in window._master_sub_footer.text()
     assert window._animator is None
     window.close()
