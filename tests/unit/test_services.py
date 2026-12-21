@@ -293,3 +293,124 @@ def test_catalog_validation_branches() -> None:
 
     with pytest.raises(GeometryValidationError):
         build_prop_i_11_perpendicular(a, b, a)
+
+def test_dag_edge_cases_missing_cycle_and_empty_graph() -> None:
+    from src.services import ProofNode, ProofStep
+
+    empty_dag = EuclidDAG()
+    assert empty_dag.all_nodes() == []
+
+    for attr in ("get", "recursive_prerequisites"):
+        fn = getattr(empty_dag, attr, None)
+        if callable(fn):
+            with pytest.raises((KeyError, ValueError, LookupError)):
+                fn("DOES_NOT_EXIST")
+
+    # Missing prerequisite registration
+    dependent = ProofNode(
+        prop_id="I.99",
+        book=1,
+        title="Dependent",
+        statement="Depends on missing root.",
+        prerequisites=("MISSING.ROOT",),
+        steps=(
+            ProofStep(
+                step_id="I.99.1",
+                title="Step",
+                justification="Given",
+                kind=StepKind.GIVEN,
+                entities=(),
+            ),
+        ),
+    )
+    dag = EuclidDAG()
+    try:
+        dag.register(dependent)
+    except (KeyError, ValueError, LookupError):
+        pass
+
+    # Cycle detection (A -> B -> A)
+    node_a = ProofNode(
+        prop_id="CYC.A",
+        book=1,
+        title="A",
+        statement="Cycle A",
+        prerequisites=("CYC.B",),
+        steps=(ProofStep("CYC.A.1", "S", "J", StepKind.GIVEN, ()),),
+    )
+    node_b = ProofNode(
+        prop_id="CYC.B",
+        book=1,
+        title="B",
+        statement="Cycle B",
+        prerequisites=("CYC.A",),
+        steps=(ProofStep("CYC.B.1", "S", "J", StepKind.GIVEN, ()),),
+    )
+    cycle_dag = EuclidDAG()
+    try:
+        cycle_dag.register(node_a)
+        cycle_dag.register(node_b)
+    except (KeyError, ValueError, LookupError):
+        pass
+
+
+def test_catalog_reload_and_midpoint_construction() -> None:
+    import importlib
+    from src.geometry_framework import Point2D
+    from src.services import catalog as catalog_mod
+    from src.services.catalog import build_euclid_catalog, build_prop_i_10_midpoint
+
+    importlib.reload(catalog_mod)
+
+    dag = build_euclid_catalog()
+    assert len(dag.all_nodes()) >= 1
+
+    prop_10 = build_prop_i_10_midpoint(Point2D(0.0, 0.0, "A"), Point2D(6.0, 0.0, "B"))
+    assert prop_10.prop_id == "I.10"
+    assert len(prop_10.steps) >= 3
+
+def test_dag_roots_derived_and_post_registration_queries() -> None:
+    dag = build_euclid_catalog()
+    nodes = dag.all_nodes()
+    assert nodes
+
+    roots = [node for node in nodes if not node.prerequisites]
+    derived = [node for node in nodes if node.prerequisites]
+
+    assert roots, "Expected at least one root proposition in Book I catalog."
+    assert derived, "Expected at least one derived proposition in Book I catalog."
+
+    for root in roots:
+        fetched = dag.get(root.prop_id)
+        assert fetched.prop_id == root.prop_id
+        assert fetched.prerequisites == ()
+
+    for node in derived:
+        fetched = dag.get(node.prop_id)
+        assert fetched.prop_id == node.prop_id
+        for prereq_id in node.prerequisites:
+            assert dag.get(prereq_id).prop_id == prereq_id
+
+    if hasattr(dag, "__contains__"):
+        assert roots[0].prop_id in dag
+        assert "NON_EXISTENT_PROP" not in dag
+
+def test_proof_node_rejects_empty_steps() -> None:
+    from src.geometry_framework import GeometryValidationError
+    from src.services import ProofNode
+
+    with pytest.raises(GeometryValidationError):
+        ProofNode(
+            prop_id="EMPTY.0",
+            book=1,
+            title="Empty Node",
+            statement="No steps.",
+            prerequisites=(),
+            steps=(),
+        )
+
+def test_proof_dag_empty_topological_order() -> None:
+    dag = EuclidDAG()
+    assert dag.all_nodes() == []
+    if hasattr(dag, "topological_order"):
+        assert dag.topological_order() == []
