@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import runpy
 import sys
+import types
 
 import pytest
 
@@ -40,9 +42,8 @@ def test_app_main_entry_point(monkeypatch: pytest.MonkeyPatch) -> None:
     assert rc_custom == 0
     assert created["argv"] == ["prog"]
 
-def test_app_main_script_execution(monkeypatch: pytest.MonkeyPatch) -> None:
-    import runpy
 
+def test_app_main_script_execution(monkeypatch: pytest.MonkeyPatch) -> None:
     created: dict[str, object] = {}
 
     class DummyApp:
@@ -59,11 +60,14 @@ def test_app_main_script_execution(monkeypatch: pytest.MonkeyPatch) -> None:
         def show(self) -> None:
             created["shown"] = True
 
-    monkeypatch.setattr("PySide6.QtWidgets.QApplication", DummyApp)
-    monkeypatch.setattr("src.gui.EuclidMainWindow", DummyWindow)
+    fake_qt = types.SimpleNamespace(QApplication=DummyApp)
+    fake_gui = types.SimpleNamespace(EuclidMainWindow=DummyWindow)
+    monkeypatch.setitem(sys.modules, "PySide6.QtWidgets", fake_qt)
+    monkeypatch.setitem(sys.modules, "src.gui", fake_gui)
+    monkeypatch.delitem(sys.modules, "src.main", raising=False)
 
     with pytest.raises(SystemExit) as exc_info:
-        runpy.run_path(str(app_main.__file__), run_name="__main__")
+        runpy.run_module("src.main", run_name="__main__")
 
     assert exc_info.value.code == 0
     assert created["shown"] is True
