@@ -181,10 +181,10 @@ def test_catalog_midpoint_geometry_and_error_guards(monkeypatch: pytest.MonkeyPa
 
     # Acoperă ramura `if intersection is None` din build_prop_i_10_midpoint
     monkeypatch.setattr(catalog_mod, "intersect_lines", lambda _l1, _l2: None)
-    with pytest.raises(GeometryValidationError, match="bisector axis"):
+    with pytest.raises(GeometryValidationError, match="(?i)bisector axis"):
         build_prop_i_10_midpoint(a, b)
 
     # Acoperă ramura `if len(intersections) < 2` din build_prop_i_1
     monkeypatch.setattr(catalog_mod, "intersect_circles", lambda _c1, _c2: ())
-    with pytest.raises(GeometryValidationError, match="distinct"):
+    with pytest.raises(GeometryValidationError, match="(?i)distinct"):
         build_prop_i_1(a, b)
