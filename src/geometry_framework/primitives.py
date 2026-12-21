@@ -125,3 +125,34 @@ class Point2D:
         if not isinstance(other, Point2D):
             raise GeometryValidationError("other must be a Point2D.")
         return Point2D((self.x + other.x) * 0.5, (self.y + other.y) * 0.5, label)
+
+
+@dataclass(frozen=True)
+class Line2D:
+    """Infinite 2D line defined by two distinct points."""
+
+    a: Point2D
+    b: Point2D
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.a, Point2D) or not isinstance(self.b, Point2D):
+            raise GeometryValidationError("Line2D endpoints must be Point2D instances.")
+        if self.a.is_close(self.b):
+            raise GeometryValidationError("Line2D requires two distinct points.")
+
+    def direction(self) -> Vec2:
+        """Return unit direction vector from *a* to *b*."""
+        return (self.b.to_vec() - self.a.to_vec()).normalized()
+
+    def length(self) -> float:
+        """Return segment length between defining points *a* and *b*."""
+        return self.a.distance_to(self.b)
+
+    def contains_point(self, point: Point2D, eps: float = EPS) -> bool:
+        """Return True if *point* is collinear with and on the line within *eps*."""
+        if not isinstance(point, Point2D):
+            raise GeometryValidationError("point must be a Point2D.")
+        ab = self.b.to_vec() - self.a.to_vec()
+        ap = point.to_vec() - self.a.to_vec()
+        area_twice = abs(ab.cross(ap))
+        return area_twice <= eps * max(1.0, ab.norm())
