@@ -156,3 +156,107 @@ class Line2D:
         ap = point.to_vec() - self.a.to_vec()
         area_twice = abs(ab.cross(ap))
         return area_twice <= eps * max(1.0, ab.norm())
+
+
+@dataclass(frozen=True)
+class Circle2D:
+    """2D circle defined by center and positive radius."""
+
+    center: Point2D
+    radius: float
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.center, Point2D):
+            raise GeometryValidationError("center must be a Point2D.")
+        radius_val = _validate_finite_number(self.radius, "radius")
+        if radius_val <= EPS:
+            raise GeometryValidationError("radius must be strictly positive.")
+        object.__setattr__(self, "radius", radius_val)
+
+    def contains_point(self, point: Point2D, eps: float = EPS) -> bool:
+        """Return True if *point* lies on the circumference within *eps*."""
+        if not isinstance(point, Point2D):
+            raise GeometryValidationError("point must be a Point2D.")
+        return abs(self.center.distance_to(point) - self.radius) <= eps
+
+
+def orientation(a: Point2D, b: Point2D, c: Point2D, eps: float = EPS) -> int:
+    """Return +1 (CCW), -1 (CW), or 0 (collinear) for ordered points."""
+    cross_val = (b.to_vec() - a.to_vec()).cross(c.to_vec() - a.to_vec())
+    if cross_val > eps:
+        return 1
+    if cross_val < -eps:
+        return -1
+    return 0
+
+
+def intersect_lines(line1: Line2D, line2: Line2D, eps: float = EPS) -> Point2D | None:
+    """Return intersection of two lines, or None if parallel/coincident."""
+    p = line1.a.to_vec()
+    r = line1.b.to_vec() - p
+    q = line2.a.to_vec()
+    s = line2.b.to_vec() - q
+
+    denom = r.cross(s)
+    if abs(denom) <= eps:
+        return None
+
+    t = (q - p).cross(s) / denom
+    inter = p + r * t
+    return Point2D(inter.x, inter.y)
+
+
+def intersect_circles(c1: Circle2D, c2: Circle2D, eps: float = EPS) -> tuple[Point2D, ...]:
+    """Return 0, 1, or 2 intersection points between two circles."""
+    d_vec = c2.center.to_vec() - c1.center.to_vec()
+    dist = d_vec.norm()
+
+    if dist <= eps:
+        return ()
+    if dist > c1.radius + c2.radius + eps:
+        return ()
+    if dist < abs(c1.radius - c2.radius) - eps:
+        return ()
+
+    a = (c1.radius * c1.radius - c2.radius * c2.radius + dist * dist) / (2.0 * dist)
+    h_sq = max(0.0, c1.radius * c1.radius - a * a)
+    h = math.sqrt(h_sq)
+
+    unit_d = d_vec * (1.0 / dist)
+    perp = unit_d.perpendicular()
+    base = c1.center.to_vec() + unit_d * a
+
+    if h <= eps:
+        return (Point2D(base.x, base.y),)
+
+    p1 = base + perp * h
+    p2 = base - perp * h
+    return (Point2D(p1.x, p1.y), Point2D(p2.x, p2.y))
+
+
+def intersect_line_circle(
+    line: Line2D, circle: Circle2D, eps: float = EPS
+) -> tuple[Point2D, ...]:
+    """Return 0, 1, or 2 intersection points between a line and a circle."""
+    p = line.a.to_vec()
+    d = (line.b.to_vec() - p).normalized()
+    f = p - circle.center.to_vec()
+
+    b = 2.0 * f.dot(d)
+    c = f.dot(f) - circle.radius * circle.radius
+    discriminant = b * b - 4.0 * c
+
+    if discriminant < -eps:
+        return ()
+
+    if abs(discriminant) <= eps:
+        t = -b * 0.5
+        pt = p + d * t
+        return (Point2D(pt.x, pt.y),)
+
+    sqrt_disc = math.sqrt(max(0.0, discriminant))
+    t1 = (-b - sqrt_disc) * 0.5
+    t2 = (-b + sqrt_disc) * 0.5
+    pt1 = p + d * t1
+    pt2 = p + d * t2
+    return (Point2D(pt1.x, pt1.y), Point2D(pt2.x, pt2.y))
