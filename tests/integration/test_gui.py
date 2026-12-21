@@ -151,3 +151,29 @@ def test_main_window_empty_dag_branch(qapp: QApplication) -> None:
     assert "0" in window._master_sub_footer.text()
     assert window._animator is None
     window.close()
+
+def test_main_window_replay_from_end_and_selection_stops_timer(qapp: QApplication) -> None:
+    dag = build_euclid_catalog()
+    window = EuclidMainWindow(dag)
+    window.show()
+    qapp.processEvents()
+
+    assert window._animator is not None
+    window._on_scrub(1000)
+    window._toggle_playback()
+    assert window._playing is True
+    assert window._animator.step_index == 0
+
+    child_item = _first_child_item(window)
+    window._catalog_tree.setCurrentItem(child_item)
+    qapp.processEvents()
+    assert window._playing is False
+    assert window._play_btn.text() == "Play"
+
+    window._animator = None
+    window._playing = True
+    window._timer.start()
+    window._on_tick()
+    assert window._playing is False
+    assert not window._timer.isActive()
+    window.close()
