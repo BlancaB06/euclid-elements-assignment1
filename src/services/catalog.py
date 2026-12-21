@@ -268,12 +268,49 @@ def build_euclid_catalog() -> EuclidDAG:
     origin = Point2D(0.0, 3.0, "D")
     c_mid = Point2D(3.0, 0.0, "C")
 
-    roots = (
-        _axiom_node("P.1", "Postulate 1", "Draw a straight line from any point to any point."),
-        _axiom_node("P.3", "Postulate 3", "Describe a circle with any center and radius."),
-        _axiom_node("CN.1", "Common Notion 1", "Things equal to the same thing are also equal to one another."),
+    p1_line = Line2D(a, b)
+    p3_center = Point2D(3.0, 2.0, "O")
+    p3_circle = Circle2D(p3_center, 2.0)
+
+    postulate_1 = ProofNode(
+        prop_id="P.1",
+        book=1,
+        title="Postulate 1",
+        statement="Draw a straight line from any point to any point.",
+        prerequisites=(),
+        steps=(
+            ProofStep(
+                step_id="P.1.1",
+                title="Postulate 1",
+                justification="Axiomatic root",
+                kind=StepKind.LINE,
+                entities=(a, b, p1_line),
+            ),
+        ),
     )
-    for root in roots:
+    postulate_3 = ProofNode(
+        prop_id="P.3",
+        book=1,
+        title="Postulate 3",
+        statement="Describe a circle with any center and radius.",
+        prerequisites=(),
+        steps=(
+            ProofStep(
+                step_id="P.3.1",
+                title="Postulate 3",
+                justification="Axiomatic root",
+                kind=StepKind.CIRCLE,
+                entities=(p3_center, p3_circle),
+            ),
+        ),
+    )
+    cn_1 = _axiom_node(
+        "CN.1",
+        "Common Notion 1",
+        "Things equal to the same thing are also equal to one another.",
+    )
+
+    for root in (postulate_1, postulate_3, cn_1):
         dag.register(root)
 
     dag.register(build_prop_i_1(a, b))
