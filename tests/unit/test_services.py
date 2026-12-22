@@ -472,3 +472,31 @@ def test_catalog_helper_and_i9_i12_guard_branches(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(catalog, "Line2D", lambda p1, p2: object())
     with pytest.raises(GeometryValidationError):
         catalog.build_prop_i_12_drop_perpendicular(Point2D(1.0, 2.0, "P"), a, a)
+
+def test_catalog_includes_prop_i_5_and_i_8() -> None:
+    from src.geometry_framework import GeometryValidationError, Point2D
+    from src.services.catalog import (
+        build_euclid_catalog,
+        build_prop_i_5_isosceles_base_angles,
+        build_prop_i_8_sss_congruence,
+    )
+
+    dag = build_euclid_catalog()
+
+    prop_i_5 = dag.get("I.5")
+    assert prop_i_5.prerequisites == ("P.1", "I.1", "I.3")
+    assert all(step.entities for step in prop_i_5.steps)
+
+    prop_i_8 = dag.get("I.8")
+    assert prop_i_8.prerequisites == ("P.1", "P.3", "I.1", "I.3")
+    assert all(step.entities for step in prop_i_8.steps)
+
+    order = dag.topological_order()
+    assert order.index("I.3") < order.index("I.5")
+    assert order.index("I.3") < order.index("I.8")
+
+    p = Point2D(0.0, 0.0, "P")
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_5_isosceles_base_angles(p, p, Point2D(1.0, 0.0, "Q"))
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_8_sss_congruence(p, Point2D(1.0, 0.0, "Q"), p)
