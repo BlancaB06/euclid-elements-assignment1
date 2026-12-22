@@ -397,6 +397,129 @@ def build_prop_i_12_drop_perpendicular(
         prerequisites=("P.1", "P.3", "I.10"),
         steps=steps,
     )
+def build_prop_i_5_isosceles_base_angles(
+    apex: Point2D,
+    base_a: Point2D,
+    base_b: Point2D,
+    extension_scale: float = 1.35,
+) -> ProofNode:
+    """Book I, Prop. 5: In isosceles triangles, the angles at the base are equal."""
+    _require_distinct_points(apex, base_a, "Prop. I.5")
+    _require_distinct_points(apex, base_b, "Prop. I.5")
+    _require_distinct_points(base_a, base_b, "Prop. I.5")
+
+    side_ab = Line2D(apex, base_a)
+    side_ac = Line2D(apex, base_b)
+    base_bc = Line2D(base_a, base_b)
+
+    ext_d = Point2D(
+        apex.x + (base_a.x - apex.x) * extension_scale,
+        apex.y + (base_a.y - apex.y) * extension_scale,
+        "D",
+    )
+    ext_e = Point2D(
+        apex.x + (base_b.x - apex.x) * extension_scale,
+        apex.y + (base_b.y - apex.y) * extension_scale,
+        "E",
+    )
+    ext_line_d = Line2D(base_a, ext_d)
+    ext_line_e = Line2D(base_b, ext_e)
+
+    steps = (
+        ProofStep(
+            "I.5.1",
+            "Given isosceles triangle ABC",
+            "Given",
+            StepKind.GIVEN,
+            (apex, base_a, base_b, side_ab, side_ac, base_bc),
+        ),
+        ProofStep(
+            "I.5.2",
+            "Produce sides AB and AC to D and E",
+            "Postulate 1 & Prop. I.3",
+            StepKind.LINE,
+            (ext_d, ext_e, ext_line_d, ext_line_e),
+        ),
+        ProofStep(
+            "I.5.3",
+            "Compare equal segments on extensions",
+            "Prop. I.3 & I.1",
+            StepKind.INTERSECTION,
+            (base_a, base_b),
+        ),
+        ProofStep(
+            "I.5.4",
+            "Base angles ABC and ACB are equal",
+            "Prop. I.5",
+            StepKind.CONCLUSION,
+            (base_bc, ext_line_d, ext_line_e),
+        ),
+    )
+    return ProofNode(
+        prop_id="I.5",
+        book=1,
+        title="Isosceles Triangle Base Angles",
+        statement="In isosceles triangles the angles at the base are equal to one another, and, if the equal straight lines are produced further, the angles under the base will be equal.",
+        prerequisites=("P.1", "I.1", "I.3"),
+        steps=steps,
+    )
+
+
+def build_prop_i_8_sss_congruence(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 8: Triangles with three equal sides are congruent."""
+    _require_distinct_points(a, b, "Prop. I.8")
+    _require_distinct_points(a, c, "Prop. I.8")
+    _require_distinct_points(b, c, "Prop. I.8")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+
+    circle_b = Circle2D(b, b.distance_to(c))
+    circle_a = Circle2D(a, a.distance_to(c))
+
+    steps = (
+        ProofStep(
+            "I.8.1",
+            "Given triangles with matching bases AB",
+            "Given",
+            StepKind.GIVEN,
+            (a, b, c, ab),
+        ),
+        ProofStep(
+            "I.8.2",
+            "Sweep circles matching side lengths",
+            "Postulate 3 & Prop. I.3",
+            StepKind.CIRCLE,
+            (circle_a, circle_b),
+        ),
+        ProofStep(
+            "I.8.3",
+            "Coincide apex C with matching vertex",
+            "Prop. I.1",
+            StepKind.INTERSECTION,
+            (c,),
+        ),
+        ProofStep(
+            "I.8.4",
+            "Triangles are congruent by SSS",
+            "Prop. I.8",
+            StepKind.CONCLUSION,
+            (ac, bc, ab),
+        ),
+    )
+    return ProofNode(
+        prop_id="I.8",
+        book=1,
+        title="SSS Congruence",
+        statement="If two triangles have the two sides equal to two sides respectively, and have also the base equal to the base, they will also have the angles equal.",
+        prerequisites=("P.1", "P.3", "I.1", "I.3"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -462,4 +585,11 @@ def build_euclid_catalog() -> EuclidDAG:
 
     dag.register(build_prop_i_9_bisect_angle(a, arm_a, arm_b))
     dag.register(build_prop_i_12_drop_perpendicular(point_p, a, b))
+
+    iso_apex = Point2D(3.0, 5.0, "A")
+    iso_b = Point2D(1.0, 0.0, "B")
+    iso_c = Point2D(5.0, 0.0, "C")
+
+    dag.register(build_prop_i_5_isosceles_base_angles(iso_apex, iso_b, iso_c))
+    dag.register(build_prop_i_8_sss_congruence(a, b, Point2D(3.0, 4.5, "C")))
     return dag
