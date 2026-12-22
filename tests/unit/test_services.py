@@ -518,3 +518,22 @@ def test_catalog_includes_props_i4_to_i15_expansion() -> None:
     assert order.index("I.11") < order.index("I.13")
     assert order.index("I.13") < order.index("I.14")
     assert order.index("I.13") < order.index("I.15")
+
+def test_catalog_includes_props_i16_to_i21_expansion() -> None:
+    from src.services.catalog import build_euclid_catalog
+
+    dag = build_euclid_catalog()
+    expected_ids = ("I.16", "I.17", "I.18", "I.19", "I.20", "I.21")
+
+    for prop_id in expected_ids:
+        node = dag.get(prop_id)
+        assert len(node.steps) == 4
+        assert all(step.entities for step in node.steps)
+
+    order = dag.topological_order()
+    assert order.index("I.15") < order.index("I.16")
+    assert order.index("I.16") < order.index("I.17")
+    assert order.index("I.16") < order.index("I.18")
+    assert order.index("I.18") < order.index("I.19")
+    assert order.index("I.19") < order.index("I.20")
+    assert order.index("I.20") < order.index("I.21")
