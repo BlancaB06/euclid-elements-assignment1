@@ -452,3 +452,23 @@ def test_prop_i_9_and_i_12_validation_errors() -> None:
 
     with pytest.raises(GeometryValidationError):
         build_prop_i_12_drop_perpendicular(Point2D(2.0, 0.0, "P"), origin, arm)
+
+def test_catalog_helper_and_i9_i12_guard_branches(monkeypatch: pytest.MonkeyPatch) -> None:
+    from src.geometry_framework import GeometryValidationError, Point2D
+    from src.services import catalog
+
+    with pytest.raises(GeometryValidationError):
+        catalog._require_distinct_points("A", Point2D(1.0, 0.0, "B"), "Prop. I.9")  # type: ignore[arg-type]
+
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(4.0, 0.0, "B")
+    c = Point2D(0.0, 4.0, "C")
+
+    monkeypatch.setattr(Point2D, "distance_to", lambda self, other: 1e-9)
+    with pytest.raises(GeometryValidationError):
+        catalog.build_prop_i_9_bisect_angle(a, b, c)
+
+    monkeypatch.setattr(catalog, "_require_distinct_points", lambda *args: None)
+    monkeypatch.setattr(catalog, "Line2D", lambda p1, p2: object())
+    with pytest.raises(GeometryValidationError):
+        catalog.build_prop_i_12_drop_perpendicular(Point2D(1.0, 2.0, "P"), a, a)

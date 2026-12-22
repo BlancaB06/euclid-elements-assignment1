@@ -260,3 +260,12 @@ def test_intersect_circles_inner_containment_returns_empty() -> None:
     inner = Circle2D(Point2D(1.0, 0.0, "I"), 2.0)
 
     assert intersect_circles(outer, inner) == ()
+
+def test_line2d_direction_unit_vector() -> None:
+    from src.geometry_framework import Line2D, Point2D
+
+    line = Line2D(Point2D(0.0, 0.0, "A"), Point2D(3.0, 4.0, "B"))
+    direction = line.direction()
+
+    assert abs(direction.x - 0.6) < 1e-9
+    assert abs(direction.y - 0.8) < 1e-9
