@@ -722,6 +722,208 @@ def build_prop_i_15_vertical_angles(
         prerequisites=("P.1", "I.13"),
         steps=steps,
     )
+
+def build_prop_i_16_exterior_angle(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    ext_scale: float = 1.4,
+) -> ProofNode:
+    """Book I, Prop. 16: An exterior angle of a triangle is greater than either interior opposite angle."""
+    _require_distinct_points(a, b, "Prop. I.16")
+    _require_distinct_points(a, c, "Prop. I.16")
+    _require_distinct_points(b, c, "Prop. I.16")
+
+    ab = Line2D(a, b)
+    bc = Line2D(b, c)
+    ac = Line2D(a, c)
+
+    ext_d = Point2D(
+        b.x + (c.x - b.x) * ext_scale,
+        b.y + (c.y - b.y) * ext_scale,
+        "D",
+    )
+    mid_e = Point2D((a.x + c.x) * 0.5, (a.y + c.y) * 0.5, "E")
+    ext_bc = Line2D(b, ext_d)
+    median_be = Line2D(b, mid_e)
+
+    steps = (
+        ProofStep("I.16.1", "Given triangle ABC with side BC produced to D", "Given", StepKind.GIVEN, (a, b, c, ext_d, ab, bc, ext_bc)),
+        ProofStep("I.16.2", "Bisect AC at E and join BE", "Prop. I.10 & Postulate 1", StepKind.LINE, (mid_e, median_be)),
+        ProofStep("I.16.3", "Compare vertical angles at E", "Prop. I.15", StepKind.INTERSECTION, (mid_e, ac)),
+        ProofStep("I.16.4", "Exterior angle ACD exceeds interior angles", "Prop. I.16", StepKind.CONCLUSION, (ext_bc, ab, ac)),
+    )
+    return ProofNode(
+        prop_id="I.16",
+        book=1,
+        title="Exterior Angle Theorem",
+        statement="In any triangle, if one of the sides be produced, the exterior angle is greater than either of the interior and opposite angles.",
+        prerequisites=("P.1", "I.10", "I.15"),
+        steps=steps,
+    )
+
+
+def build_prop_i_17_angle_sum_bound(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 17: Any two angles of a triangle are less than two right angles."""
+    _require_distinct_points(a, b, "Prop. I.17")
+    _require_distinct_points(a, c, "Prop. I.17")
+    _require_distinct_points(b, c, "Prop. I.17")
+
+    ab = Line2D(a, b)
+    bc = Line2D(b, c)
+    ac = Line2D(a, c)
+    ext_d = Point2D(2.0 * c.x - b.x, 2.0 * c.y - b.y, "D")
+    ext_line = Line2D(b, ext_d)
+
+    steps = (
+        ProofStep("I.17.1", "Given triangle ABC", "Given", StepKind.GIVEN, (a, b, c, ab, bc, ac)),
+        ProofStep("I.17.2", "Produce BC to D", "Postulate 1", StepKind.LINE, (ext_d, ext_line)),
+        ProofStep("I.17.3", "Relate exterior angle to interior angles", "Prop. I.16", StepKind.INTERSECTION, (c, ext_d)),
+        ProofStep("I.17.4", "Sum of ABC and ACB < two right angles", "Prop. I.13 & I.17", StepKind.CONCLUSION, (ab, bc, ac)),
+    )
+    return ProofNode(
+        prop_id="I.17",
+        book=1,
+        title="Triangle Angle Sum Bound",
+        statement="In any triangle two angles taken together in any manner are less than two right angles.",
+        prerequisites=("P.1", "I.13", "I.16"),
+        steps=steps,
+    )
+
+
+def build_prop_i_18_greater_side_angle(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 18: In any triangle, the greater side subtends the greater angle."""
+    _require_distinct_points(a, b, "Prop. I.18")
+    _require_distinct_points(a, c, "Prop. I.18")
+    _require_distinct_points(b, c, "Prop. I.18")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+    cut_d = Point2D(a.x + (c.x - a.x) * 0.65, a.y + (c.y - a.y) * 0.65, "D")
+    seg_bd = Line2D(b, cut_d)
+
+    steps = (
+        ProofStep("I.18.1", "Given triangle ABC with AC > AB", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
+        ProofStep("I.18.2", "Cut off AD equal to AB on AC", "Prop. I.3", StepKind.CIRCLE, (cut_d,)),
+        ProofStep("I.18.3", "Join BD to form isosceles ABD", "Postulate 1 & Prop. I.5", StepKind.LINE, (seg_bd,)),
+        ProofStep("I.18.4", "Angle ABC is greater than ACB", "Prop. I.16 & I.18", StepKind.CONCLUSION, (ab, ac, bc)),
+    )
+    return ProofNode(
+        prop_id="I.18",
+        book=1,
+        title="Greater Side Opposite Greater Angle",
+        statement="In any triangle the greater side subtends the greater angle.",
+        prerequisites=("P.1", "I.3", "I.5", "I.16"),
+        steps=steps,
+    )
+
+
+def build_prop_i_19_greater_angle_side(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 19: In any triangle, the greater angle subtends the greater side."""
+    _require_distinct_points(a, b, "Prop. I.19")
+    _require_distinct_points(a, c, "Prop. I.19")
+    _require_distinct_points(b, c, "Prop. I.19")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+
+    steps = (
+        ProofStep("I.19.1", "Given triangle ABC with angle ABC > ACB", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
+        ProofStep("I.19.2", "Rule out AC = AB by isosceles property", "Prop. I.5", StepKind.INTERSECTION, (a,)),
+        ProofStep("I.19.3", "Rule out AC < AB by Prop. I.18", "Prop. I.16 & I.18", StepKind.LINE, (ab, ac)),
+        ProofStep("I.19.4", "Thus AC is greater than AB", "Prop. I.19", StepKind.CONCLUSION, (ac, bc, ab)),
+    )
+    return ProofNode(
+        prop_id="I.19",
+        book=1,
+        title="Greater Angle Opposite Greater Side",
+        statement="In any triangle the greater angle is subtended by the greater side.",
+        prerequisites=("P.1", "I.5", "I.16", "I.18"),
+        steps=steps,
+    )
+
+
+def build_prop_i_20_triangle_inequality(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 20: Any two sides of a triangle are together greater than the third."""
+    _require_distinct_points(a, b, "Prop. I.20")
+    _require_distinct_points(a, c, "Prop. I.20")
+    _require_distinct_points(b, c, "Prop. I.20")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+    ext_d = Point2D(2.0 * a.x - c.x, 2.0 * a.y - c.y, "D")
+    ext_ca = Line2D(c, ext_d)
+    join_bd = Line2D(b, ext_d)
+
+    steps = (
+        ProofStep("I.20.1", "Given triangle ABC", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
+        ProofStep("I.20.2", "Produce BA to D with AD = AC", "Prop. I.3", StepKind.CIRCLE, (ext_d, ext_ca)),
+        ProofStep("I.20.3", "Join DC to form isosceles ACD", "Postulate 1 & Prop. I.5", StepKind.LINE, (join_bd,)),
+        ProofStep("I.20.4", "BA + AC is greater than BC", "Prop. I.19 & I.20", StepKind.CONCLUSION, (ab, ac, bc)),
+    )
+    return ProofNode(
+        prop_id="I.20",
+        book=1,
+        title="Triangle Inequality",
+        statement="In any triangle two sides taken together in any manner are greater than the remaining one.",
+        prerequisites=("P.1", "I.3", "I.5", "I.19"),
+        steps=steps,
+    )
+
+
+def build_prop_i_21_interior_triangle(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    inner_d: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 21: Construction inside a triangle has lesser sum of sides and greater angle."""
+    _require_distinct_points(a, b, "Prop. I.21")
+    _require_distinct_points(a, c, "Prop. I.21")
+    _require_distinct_points(b, c, "Prop. I.21")
+    _require_distinct_points(inner_d, b, "Prop. I.21")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+    bd = Line2D(b, inner_d)
+    cd = Line2D(c, inner_d)
+    ext_e = Point2D(inner_d.x + (inner_d.x - b.x) * 0.6, inner_d.y + (inner_d.y - b.y) * 0.6, "E")
+    ext_line = Line2D(b, ext_e)
+
+    steps = (
+        ProofStep("I.21.1", "Given triangle ABC and interior point D", "Given", StepKind.GIVEN, (a, b, c, inner_d, ab, ac, bc, bd, cd)),
+        ProofStep("I.21.2", "Produce BD to meet AC at E", "Postulate 1", StepKind.LINE, (ext_e, ext_line)),
+        ProofStep("I.21.3", "Apply triangle inequality on ABE and DEC", "Prop. I.20", StepKind.INTERSECTION, (inner_d, ext_e)),
+        ProofStep("I.21.4", "BD + DC < BA + AC and BDC > BAC", "Prop. I.16 & I.21", StepKind.CONCLUSION, (bd, cd, ab, ac)),
+    )
+    return ProofNode(
+        prop_id="I.21",
+        book=1,
+        title="Interior Triangle Construction",
+        statement="If on one of the sides of a triangle, and from its extremities, there be constructed two straight lines meeting within the triangle, the straight lines so constructed will be less than the remaining two sides of the triangle, but will contain a greater angle.",
+        prerequisites=("P.1", "I.16", "I.20"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -807,4 +1009,16 @@ def build_euclid_catalog() -> EuclidDAG:
     dag.register(build_prop_i_13_straight_line_angles(a, b, c_mid, ray_d))
     dag.register(build_prop_i_14_converse_straight_line_angles(a, b, c_mid, ray_d))
     dag.register(build_prop_i_15_vertical_angles(a, b, line_c, line_d, cross_e))
+
+    ineq_a = Point2D(0.0, 0.0, "A")
+    ineq_b = Point2D(7.0, 0.0, "B")
+    ineq_c = Point2D(2.5, 4.5, "C")
+    inner_d = Point2D(3.2, 1.8, "D")
+
+    dag.register(build_prop_i_16_exterior_angle(ineq_a, ineq_b, ineq_c))
+    dag.register(build_prop_i_17_angle_sum_bound(ineq_a, ineq_b, ineq_c))
+    dag.register(build_prop_i_18_greater_side_angle(ineq_a, ineq_b, ineq_c))
+    dag.register(build_prop_i_19_greater_angle_side(ineq_a, ineq_b, ineq_c))
+    dag.register(build_prop_i_20_triangle_inequality(ineq_a, ineq_b, ineq_c))
+    dag.register(build_prop_i_21_interior_triangle(ineq_a, ineq_b, ineq_c, inner_d))
     return dag
