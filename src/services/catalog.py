@@ -469,8 +469,9 @@ def build_prop_i_8_sss_congruence(
     a: Point2D,
     b: Point2D,
     c: Point2D,
+    offset_x: float = 8.0,
 ) -> ProofNode:
-    """Book I, Prop. 8: Triangles with three equal sides are congruent."""
+    """Book I, Prop. 8: Two triangles with three equal sides are congruent."""
     _require_distinct_points(a, b, "Prop. I.8")
     _require_distinct_points(a, c, "Prop. I.8")
     _require_distinct_points(b, c, "Prop. I.8")
@@ -479,37 +480,47 @@ def build_prop_i_8_sss_congruence(
     ac = Line2D(a, c)
     bc = Line2D(b, c)
 
-    circle_b = Circle2D(b, b.distance_to(c))
+    a2 = Point2D(a.x + offset_x, a.y, "A'")
+    b2 = Point2D(b.x + offset_x, b.y, "B'")
+    c2 = Point2D(c.x + offset_x, c.y, "C'")
+
+    ab2 = Line2D(a2, b2)
+    ac2 = Line2D(a2, c2)
+    bc2 = Line2D(b2, c2)
+
     circle_a = Circle2D(a, a.distance_to(c))
+    circle_b = Circle2D(b, b.distance_to(c))
+    circle_a2 = Circle2D(a2, a2.distance_to(c2))
+    circle_b2 = Circle2D(b2, b2.distance_to(c2))
 
     steps = (
         ProofStep(
             "I.8.1",
-            "Given triangles with matching bases AB",
+            "Given triangles ABC and A'B'C' with equal bases",
             "Given",
             StepKind.GIVEN,
-            (a, b, c, ab),
+            (a, b, c, ab, a2, b2, c2, ab2),
         ),
         ProofStep(
             "I.8.2",
-            "Sweep circles matching side lengths",
+            "Sweep circles matching side lengths on both triangles",
             "Postulate 3 & Prop. I.3",
             StepKind.CIRCLE,
-            (circle_a, circle_b),
+            (circle_a, circle_b, circle_a2, circle_b2),
         ),
         ProofStep(
             "I.8.3",
-            "Coincide apex C with matching vertex",
+            "Coincide apex C with matching vertex C'",
             "Prop. I.1",
             StepKind.INTERSECTION,
-            (c,),
+            (c, c2),
         ),
         ProofStep(
             "I.8.4",
-            "Triangles are congruent by SSS",
+            "Triangles ABC and A'B'C' are congruent by SSS",
             "Prop. I.8",
             StepKind.CONCLUSION,
-            (ac, bc, ab),
+            (ab, ac, bc, ab2, ac2, bc2),
         ),
     )
     return ProofNode(
