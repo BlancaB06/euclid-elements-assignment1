@@ -531,6 +531,197 @@ def build_prop_i_8_sss_congruence(
         prerequisites=("P.1", "P.3", "I.1", "I.3"),
         steps=steps,
     )
+def build_prop_i_4_sas_congruence(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    offset_x: float = 8.0,
+) -> ProofNode:
+    """Book I, Prop. 4: SAS congruence of two triangles."""
+    _require_distinct_points(a, b, "Prop. I.4")
+    _require_distinct_points(a, c, "Prop. I.4")
+    _require_distinct_points(b, c, "Prop. I.4")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+
+    a2 = Point2D(a.x + offset_x, a.y, "D")
+    b2 = Point2D(b.x + offset_x, b.y, "E")
+    c2 = Point2D(c.x + offset_x, c.y, "F")
+
+    de = Line2D(a2, b2)
+    df = Line2D(a2, c2)
+    ef = Line2D(b2, c2)
+
+    steps = (
+        ProofStep("I.4.1", "Given two triangles with SAS", "Given", StepKind.GIVEN, (a, b, c, ab, ac, a2, b2, c2, de, df)),
+        ProofStep("I.4.2", "Superpose base AB onto DE", "Common Notion 1", StepKind.LINE, (ab, de)),
+        ProofStep("I.4.3", "Match apex C with F", "Postulate 1", StepKind.INTERSECTION, (c, c2)),
+        ProofStep("I.4.4", "Base BC equals EF and angles match", "Prop. I.4", StepKind.CONCLUSION, (bc, ef)),
+    )
+    return ProofNode(
+        prop_id="I.4",
+        book=1,
+        title="SAS Congruence",
+        statement="If two triangles have the two sides equal to two sides respectively, and have the angles contained by the equal straight lines equal, they will also have the base equal to the base.",
+        prerequisites=("P.1", "CN.1"),
+        steps=steps,
+    )
+
+
+def build_prop_i_6_converse_isosceles(
+    base_a: Point2D,
+    base_b: Point2D,
+    apex: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 6: Converse of isosceles base angles."""
+    _require_distinct_points(base_a, base_b, "Prop. I.6")
+    _require_distinct_points(base_a, apex, "Prop. I.6")
+    _require_distinct_points(base_b, apex, "Prop. I.6")
+
+    bc = Line2D(base_a, base_b)
+    ab = Line2D(base_a, apex)
+    ac = Line2D(base_b, apex)
+    cut_d = Point2D(base_a.x + (apex.x - base_a.x) * 0.4, base_a.y + (apex.y - base_a.y) * 0.4, "D")
+    cut_line = Line2D(base_b, cut_d)
+
+    steps = (
+        ProofStep("I.6.1", "Given triangle with equal base angles", "Given", StepKind.GIVEN, (base_a, base_b, apex, bc, ab, ac)),
+        ProofStep("I.6.2", "Assume AB > AC and cut DB = AC", "Prop. I.3", StepKind.CIRCLE, (cut_d,)),
+        ProofStep("I.6.3", "Join DC and compare triangles", "Postulate 1 & Prop. I.4", StepKind.LINE, (cut_line,)),
+        ProofStep("I.6.4", "Contradiction; thus AB = AC", "Prop. I.6", StepKind.CONCLUSION, (ab, ac, bc)),
+    )
+    return ProofNode(
+        prop_id="I.6",
+        book=1,
+        title="Converse Isosceles Angles",
+        statement="If in a triangle two angles be equal to one another, the sides which subtend the equal angles will also be equal to one another.",
+        prerequisites=("P.1", "I.3", "I.5"),
+        steps=steps,
+    )
+def build_prop_i_7_uniqueness_triangle(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 7: Uniqueness of triangle construction on a given base."""
+    _require_distinct_points(a, b, "Prop. I.7")
+    _require_distinct_points(a, c, "Prop. I.7")
+    _require_distinct_points(b, c, "Prop. I.7")
+
+    ab = Line2D(a, b)
+    ac = Line2D(a, c)
+    bc = Line2D(b, c)
+    alt_c = Point2D(c.x, -c.y if abs(c.y) > 1e-6 else 2.0, "D")
+    dc = Line2D(alt_c, c)
+
+    steps = (
+        ProofStep("I.7.1", "Given base AB and sides AC, BC", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
+        ProofStep("I.7.2", "Suppose distinct apex D with equal sides", "Prop. I.3", StepKind.CIRCLE, (alt_c,)),
+        ProofStep("I.7.3", "Join DC and apply isosceles angles", "Postulate 1 & Prop. I.5", StepKind.LINE, (dc,)),
+        ProofStep("I.7.4", "Impossible; apex coincides with C", "Prop. I.7", StepKind.CONCLUSION, (ac, bc, ab)),
+    )
+    return ProofNode(
+        prop_id="I.7",
+        book=1,
+        title="Uniqueness of Triangle",
+        statement="On the same straight line there cannot be constructed two similar and equal triangles upon different sides.",
+        prerequisites=("P.1", "I.5", "I.8"),
+        steps=steps,
+    )
+
+
+def build_prop_i_13_straight_line_angles(
+    a: Point2D,
+    b: Point2D,
+    foot: Point2D,
+    ray_pt: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 13: Angles formed by a ray on a straight line."""
+    _require_distinct_points(a, b, "Prop. I.13")
+    _require_distinct_points(foot, ray_pt, "Prop. I.13")
+
+    base = Line2D(a, b)
+    ray = Line2D(foot, ray_pt)
+    perp = Line2D(foot, Point2D(foot.x, foot.y + 4.0, "E"))
+
+    steps = (
+        ProofStep("I.13.1", "Given ray CD standing on AB", "Given", StepKind.GIVEN, (a, b, foot, ray_pt, base, ray)),
+        ProofStep("I.13.2", "Erect perpendicular CE at C", "Prop. I.11", StepKind.LINE, (perp,)),
+        ProofStep("I.13.3", "Relate angles to right angles", "Common Notion 1", StepKind.INTERSECTION, (foot,)),
+        ProofStep("I.13.4", "Sum equals two right angles", "Prop. I.13", StepKind.CONCLUSION, (base, ray, perp)),
+    )
+    return ProofNode(
+        prop_id="I.13",
+        book=1,
+        title="Angles on a Straight Line",
+        statement="If a straight line set up on a straight line make angles, it will make either two right angles or angles whose sum equals two right angles.",
+        prerequisites=("P.1", "I.11"),
+        steps=steps,
+    )
+
+
+def build_prop_i_14_converse_straight_line_angles(
+    a: Point2D,
+    b: Point2D,
+    foot: Point2D,
+    ray_pt: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 14: Converse of straight-line adjacent angles."""
+    _require_distinct_points(a, b, "Prop. I.14")
+    _require_distinct_points(foot, ray_pt, "Prop. I.14")
+
+    line_ab = Line2D(a, b)
+    line_cd = Line2D(foot, ray_pt)
+    ext_e = Point2D(2.0 * foot.x - ray_pt.x, 2.0 * foot.y - ray_pt.y, "E")
+    ext_line = Line2D(foot, ext_e)
+
+    steps = (
+        ProofStep("I.14.1", "Given adjacent rays at C", "Given", StepKind.GIVEN, (a, b, foot, ray_pt, line_ab, line_cd)),
+        ProofStep("I.14.2", "Produce ray to hypothetical E", "Postulate 1", StepKind.LINE, (ext_line,)),
+        ProofStep("I.14.3", "Compare sum with two right angles", "Prop. I.13", StepKind.INTERSECTION, (foot, ext_e)),
+        ProofStep("I.14.4", "CB and CE form one straight line", "Prop. I.14", StepKind.CONCLUSION, (line_ab, ext_line)),
+    )
+    return ProofNode(
+        prop_id="I.14",
+        book=1,
+        title="Converse Straight-Line Angles",
+        statement="If with any straight line, and at a point on it, two straight lines not lying on the same side make the adjacent angles equal to two right angles, the two straight lines will be in a straight line with one another.",
+        prerequisites=("P.1", "I.11", "I.13"),
+        steps=steps,
+    )
+
+
+def build_prop_i_15_vertical_angles(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    d: Point2D,
+    center: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 15: Vertical angles are equal."""
+    _require_distinct_points(a, b, "Prop. I.15")
+    _require_distinct_points(c, d, "Prop. I.15")
+    _require_distinct_points(center, a, "Prop. I.15")
+
+    ab = Line2D(a, b)
+    cd = Line2D(c, d)
+
+    steps = (
+        ProofStep("I.15.1", "Given intersecting lines AB and CD", "Given", StepKind.GIVEN, (a, b, c, d, center, ab, cd)),
+        ProofStep("I.15.2", "Apply Prop. I.13 on AB", "Prop. I.13", StepKind.LINE, (ab,)),
+        ProofStep("I.15.3", "Apply Prop. I.13 on CD", "Prop. I.13", StepKind.LINE, (cd,)),
+        ProofStep("I.15.4", "Opposite vertical angles are equal", "Prop. I.15", StepKind.CONCLUSION, (ab, cd, center)),
+    )
+    return ProofNode(
+        prop_id="I.15",
+        book=1,
+        title="Vertical Angles Equal",
+        statement="If two straight lines cut one another, they make the vertical angles equal to one another.",
+        prerequisites=("P.1", "I.13"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -603,4 +794,17 @@ def build_euclid_catalog() -> EuclidDAG:
 
     dag.register(build_prop_i_5_isosceles_base_angles(iso_apex, iso_b, iso_c))
     dag.register(build_prop_i_8_sss_congruence(a, b, Point2D(3.0, 4.5, "C")))
+
+    tri_c = Point2D(3.0, 4.5, "C")
+    ray_d = Point2D(4.5, 3.5, "D")
+    line_c = Point2D(1.0, 4.0, "F")
+    line_d = Point2D(5.0, -4.0, "G")
+    cross_e = Point2D(3.0, 0.0, "E")
+
+    dag.register(build_prop_i_4_sas_congruence(a, b, tri_c))
+    dag.register(build_prop_i_6_converse_isosceles(iso_b, iso_c, iso_apex))
+    dag.register(build_prop_i_7_uniqueness_triangle(a, b, tri_c))
+    dag.register(build_prop_i_13_straight_line_angles(a, b, c_mid, ray_d))
+    dag.register(build_prop_i_14_converse_straight_line_angles(a, b, c_mid, ray_d))
+    dag.register(build_prop_i_15_vertical_angles(a, b, line_c, line_d, cross_e))
     return dag
