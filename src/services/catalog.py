@@ -976,7 +976,7 @@ def build_euclid_catalog() -> EuclidDAG:
 
     for root in (postulate_1, postulate_3, cn_1):
         dag.register(root)
-
+ 
     dag.register(build_prop_i_1(a, b))
     dag.register(build_prop_i_2_segment_transfer(origin, a, b))
     dag.register(build_prop_i_3_cut_off_segment(a, b, 2.0))
