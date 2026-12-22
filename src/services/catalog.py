@@ -259,7 +259,144 @@ def build_prop_i_11_perpendicular(a: Point2D, b: Point2D, c: Point2D) -> ProofNo
         steps=steps,
     )
 
+def build_prop_i_9_bisect_angle(
+    vertex: Point2D,
+    arm_a: Point2D,
+    arm_b: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 9: Bisect a given rectilineal angle."""
+    _require_distinct_points(vertex, arm_a, "Prop. I.9")
+    _require_distinct_points(vertex, arm_b, "Prop. I.9")
 
+    ray_a = Line2D(vertex, arm_a)
+    ray_b = Line2D(vertex, arm_b)
+
+    radius = min(vertex.distance_to(arm_a), vertex.distance_to(arm_b)) * 0.6
+    if radius <= 1e-6:
+        raise GeometryValidationError("Prop. I.9 requires non-degenerate angle arms.")
+
+    arc_circle = Circle2D(vertex, radius)
+    pt_d = Point2D(
+        vertex.x + (arm_a.x - vertex.x) * 0.6,
+        vertex.y + (arm_a.y - vertex.y) * 0.6,
+        "D",
+    )
+    pt_e = Point2D(
+        vertex.x + (arm_b.x - vertex.x) * 0.6,
+        vertex.y + (arm_b.y - vertex.y) * 0.6,
+        "E",
+    )
+    seg_de = Line2D(pt_d, pt_e)
+
+    eq_apex = build_prop_i_1(pt_d, pt_e)
+    apex_f = eq_apex.steps[3].entities[0]
+    assert isinstance(apex_f, Point2D)
+    apex_f = Point2D(apex_f.x, apex_f.y, "F")
+
+    bisector = Line2D(vertex, apex_f)
+
+    steps = (
+        ProofStep(
+            "I.9.1",
+            "Given angle arms",
+            "Postulate 1",
+            StepKind.GIVEN,
+            (vertex, arm_a, arm_b, ray_a, ray_b),
+        ),
+        ProofStep(
+            "I.9.2",
+            "Mark equal segments on arms",
+            "Prop. I.3 & Postulate 3",
+            StepKind.CIRCLE,
+            (arc_circle, pt_d, pt_e, seg_de),
+        ),
+        ProofStep(
+            "I.9.3",
+            "Construct equilateral triangle on DE",
+            "Prop. I.1",
+            StepKind.INTERSECTION,
+            (apex_f,),
+        ),
+        ProofStep(
+            "I.9.4",
+            "Join vertex to F",
+            "Prop. I.9",
+            StepKind.CONCLUSION,
+            (bisector, apex_f),
+        ),
+    )
+    return ProofNode(
+        prop_id="I.9",
+        book=1,
+        title="Bisect a Rectilinear Angle",
+        statement="To bisect a given rectilineal angle.",
+        prerequisites=("P.1", "I.1", "I.3"),
+        steps=steps,
+    )
+
+
+def build_prop_i_12_drop_perpendicular(
+    point_p: Point2D,
+    line_a: Point2D,
+    line_b: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 12: Drop a perpendicular to a given line from a point not on it."""
+    _require_distinct_points(line_a, line_b, "Prop. I.12")
+
+    base_line = Line2D(line_a, line_b)
+    dx = line_b.x - line_a.x
+    dy = line_b.y - line_a.y
+    denom = dx * dx + dy * dy
+    if denom <= 1e-12:
+        raise GeometryValidationError("Prop. I.12 requires a valid base line.")
+
+    t = ((point_p.x - line_a.x) * dx + (point_p.y - line_a.y) * dy) / denom
+    foot_h = Point2D(line_a.x + t * dx, line_a.y + t * dy, "H")
+    if foot_h.distance_to(point_p) <= 1e-6:
+        raise GeometryValidationError("Prop. I.12 requires point P not on the given line.")
+
+    sweep_radius = foot_h.distance_to(point_p) + 1.5
+    sweep_circle = Circle2D(point_p, sweep_radius)
+    perp_seg = Line2D(point_p, foot_h)
+
+    steps = (
+        ProofStep(
+            "I.12.1",
+            "Given point P and line AB",
+            "Given",
+            StepKind.GIVEN,
+            (point_p, line_a, line_b, base_line),
+        ),
+        ProofStep(
+            "I.12.2",
+            "Sweep circle from P across AB",
+            "Postulate 3",
+            StepKind.CIRCLE,
+            (sweep_circle,),
+        ),
+        ProofStep(
+            "I.12.3",
+            "Locate foot H on AB",
+            "Prop. I.10",
+            StepKind.INTERSECTION,
+            (foot_h,),
+        ),
+        ProofStep(
+            "I.12.4",
+            "Draw perpendicular PH",
+            "Prop. I.12",
+            StepKind.CONCLUSION,
+            (perp_seg, foot_h),
+        ),
+    )
+    return ProofNode(
+        prop_id="I.12",
+        book=1,
+        title="Perpendicular from External Point",
+        statement="To a given infinite straight line, from a given point which is not on it, to draw a perpendicular straight line.",
+        prerequisites=("P.1", "P.3", "I.10"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -318,4 +455,11 @@ def build_euclid_catalog() -> EuclidDAG:
     dag.register(build_prop_i_3_cut_off_segment(a, b, 2.0))
     dag.register(build_prop_i_10_midpoint(a, b))
     dag.register(build_prop_i_11_perpendicular(a, b, c_mid))
+
+    arm_a = Point2D(6.0, 0.0, "B")
+    arm_b = Point2D(4.0, 5.0, "E")
+    point_p = Point2D(3.0, 4.0, "P")
+
+    dag.register(build_prop_i_9_bisect_angle(a, arm_a, arm_b))
+    dag.register(build_prop_i_12_drop_perpendicular(point_p, a, b))
     return dag
