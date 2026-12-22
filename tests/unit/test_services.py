@@ -414,3 +414,41 @@ def test_proof_dag_empty_topological_order() -> None:
     assert dag.all_nodes() == []
     if hasattr(dag, "topological_order"):
         assert dag.topological_order() == []
+
+def test_catalog_includes_prop_i_9_and_i_12_with_entities() -> None:
+    from src.services.catalog import build_euclid_catalog
+
+    dag = build_euclid_catalog()
+
+    prop_i_9 = dag.get("I.9")
+    assert prop_i_9.prerequisites == ("P.1", "I.1", "I.3")
+    assert len(prop_i_9.steps) == 4
+    assert all(len(step.entities) > 0 for step in prop_i_9.steps)
+
+    prop_i_12 = dag.get("I.12")
+    assert prop_i_12.prerequisites == ("P.1", "P.3", "I.10")
+    assert len(prop_i_12.steps) == 4
+    assert all(len(step.entities) > 0 for step in prop_i_12.steps)
+
+    order = dag.topological_order()
+    assert order.index("P.1") < order.index("I.9")
+    assert order.index("I.1") < order.index("I.9")
+    assert order.index("I.3") < order.index("I.9")
+    assert order.index("I.10") < order.index("I.12")
+
+
+def test_prop_i_9_and_i_12_validation_errors() -> None:
+    from src.geometry_framework import GeometryValidationError, Point2D
+    from src.services.catalog import (
+        build_prop_i_9_bisect_angle,
+        build_prop_i_12_drop_perpendicular,
+    )
+
+    origin = Point2D(0.0, 0.0, "A")
+    arm = Point2D(4.0, 0.0, "B")
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_9_bisect_angle(origin, origin, arm)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_12_drop_perpendicular(Point2D(2.0, 0.0, "P"), origin, arm)
