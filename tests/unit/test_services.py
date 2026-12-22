@@ -500,3 +500,21 @@ def test_catalog_includes_prop_i_5_and_i_8() -> None:
         build_prop_i_5_isosceles_base_angles(p, p, Point2D(1.0, 0.0, "Q"))
     with pytest.raises(GeometryValidationError):
         build_prop_i_8_sss_congruence(p, Point2D(1.0, 0.0, "Q"), p)
+
+def test_catalog_includes_props_i4_to_i15_expansion() -> None:
+    from src.services.catalog import build_euclid_catalog
+
+    dag = build_euclid_catalog()
+    expected_ids = ("I.4", "I.6", "I.7", "I.13", "I.14", "I.15")
+
+    for prop_id in expected_ids:
+        node = dag.get(prop_id)
+        assert len(node.steps) == 4
+        assert all(step.entities for step in node.steps)
+
+    order = dag.topological_order()
+    assert order.index("I.5") < order.index("I.6")
+    assert order.index("I.8") < order.index("I.7")
+    assert order.index("I.11") < order.index("I.13")
+    assert order.index("I.13") < order.index("I.14")
+    assert order.index("I.13") < order.index("I.15")
