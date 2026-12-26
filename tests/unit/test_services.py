@@ -484,7 +484,7 @@ def test_catalog_includes_prop_i_5_and_i_8() -> None:
     dag = build_euclid_catalog()
 
     prop_i_5 = dag.get("I.5")
-    assert prop_i_5.prerequisites == ("P.1", "I.1", "I.3")
+    assert prop_i_5.prerequisites == ("P.1", "P.2", "I.1", "I.3")
     assert all(step.entities for step in prop_i_5.steps)
 
     prop_i_8 = dag.get("I.8")
@@ -492,6 +492,7 @@ def test_catalog_includes_prop_i_5_and_i_8() -> None:
     assert all(step.entities for step in prop_i_8.steps)
 
     order = dag.topological_order()
+    assert order.index("P.2") < order.index("I.5")
     assert order.index("I.3") < order.index("I.5")
     assert order.index("I.3") < order.index("I.8")
 
@@ -500,7 +501,6 @@ def test_catalog_includes_prop_i_5_and_i_8() -> None:
         build_prop_i_5_isosceles_base_angles(p, p, Point2D(1.0, 0.0, "Q"))
     with pytest.raises(GeometryValidationError):
         build_prop_i_8_sss_congruence(p, Point2D(1.0, 0.0, "Q"), p)
-
 def test_catalog_includes_props_i4_to_i15_expansion() -> None:
     from src.services.catalog import build_euclid_catalog
 
@@ -537,3 +537,10 @@ def test_catalog_includes_props_i16_to_i21_expansion() -> None:
     assert order.index("I.18") < order.index("I.19")
     assert order.index("I.19") < order.index("I.20")
     assert order.index("I.20") < order.index("I.21")
+
+def test_catalog_includes_postulate_2_root() -> None:
+    dag = build_euclid_catalog()
+    p2 = dag.get("P.2")
+    assert p2.prerequisites == ()
+    assert len(p2.steps) == 1
+    assert p2.steps[0].entities
