@@ -436,7 +436,7 @@ def build_prop_i_5_isosceles_base_angles(
         ProofStep(
             "I.5.2",
             "Produce sides AB and AC to D and E",
-            "Postulate 1 & Prop. I.3",
+            "Postulate 1, Postulate 2 & Prop. I.3",
             StepKind.LINE,
             (ext_d, ext_e, ext_line_d, ext_line_e),
         ),
@@ -460,7 +460,7 @@ def build_prop_i_5_isosceles_base_angles(
         book=1,
         title="Isosceles Triangle Base Angles",
         statement="In isosceles triangles the angles at the base are equal to one another, and, if the equal straight lines are produced further, the angles under the base will be equal.",
-        prerequisites=("P.1", "I.1", "I.3"),
+        prerequisites=("P.1", "P.2", "I.1", "I.3"),
         steps=steps,
     )
 
@@ -679,7 +679,7 @@ def build_prop_i_14_converse_straight_line_angles(
 
     steps = (
         ProofStep("I.14.1", "Given adjacent rays at C", "Given", StepKind.GIVEN, (a, b, foot, ray_pt, line_ab, line_cd)),
-        ProofStep("I.14.2", "Produce ray to hypothetical E", "Postulate 1", StepKind.LINE, (ext_line,)),
+        ProofStep("I.14.2", "Produce ray to hypothetical E", "Postulate 1 & Postulate 2", StepKind.LINE, (ext_line,)),
         ProofStep("I.14.3", "Compare sum with two right angles", "Prop. I.13", StepKind.INTERSECTION, (foot, ext_e)),
         ProofStep("I.14.4", "CB and CE form one straight line", "Prop. I.14", StepKind.CONCLUSION, (line_ab, ext_line)),
     )
@@ -688,11 +688,9 @@ def build_prop_i_14_converse_straight_line_angles(
         book=1,
         title="Converse Straight-Line Angles",
         statement="If with any straight line, and at a point on it, two straight lines not lying on the same side make the adjacent angles equal to two right angles, the two straight lines will be in a straight line with one another.",
-        prerequisites=("P.1", "I.11", "I.13"),
+        prerequisites=("P.1", "P.2", "I.11", "I.13"),
         steps=steps,
     )
-
-
 def build_prop_i_15_vertical_angles(
     a: Point2D,
     b: Point2D,
@@ -749,7 +747,7 @@ def build_prop_i_16_exterior_angle(
 
     steps = (
         ProofStep("I.16.1", "Given triangle ABC with side BC produced to D", "Given", StepKind.GIVEN, (a, b, c, ext_d, ab, bc, ext_bc)),
-        ProofStep("I.16.2", "Bisect AC at E and join BE", "Prop. I.10 & Postulate 1", StepKind.LINE, (mid_e, median_be)),
+        ProofStep("I.16.2", "Bisect AC at E and join BE", "Prop. I.10, Postulate 1 & Postulate 2", StepKind.LINE, (mid_e, median_be)),
         ProofStep("I.16.3", "Compare vertical angles at E", "Prop. I.15", StepKind.INTERSECTION, (mid_e, ac)),
         ProofStep("I.16.4", "Exterior angle ACD exceeds interior angles", "Prop. I.16", StepKind.CONCLUSION, (ext_bc, ab, ac)),
     )
@@ -758,10 +756,9 @@ def build_prop_i_16_exterior_angle(
         book=1,
         title="Exterior Angle Theorem",
         statement="In any triangle, if one of the sides be produced, the exterior angle is greater than either of the interior and opposite angles.",
-        prerequisites=("P.1", "I.10", "I.15"),
+        prerequisites=("P.1", "P.2", "I.10", "I.15"),
         steps=steps,
     )
-
 
 def build_prop_i_17_angle_sum_bound(
     a: Point2D,
@@ -781,7 +778,7 @@ def build_prop_i_17_angle_sum_bound(
 
     steps = (
         ProofStep("I.17.1", "Given triangle ABC", "Given", StepKind.GIVEN, (a, b, c, ab, bc, ac)),
-        ProofStep("I.17.2", "Produce BC to D", "Postulate 1", StepKind.LINE, (ext_d, ext_line)),
+        ProofStep("I.17.2", "Produce BC to D", "Postulate 1 & Postulate 2", StepKind.LINE, (ext_d, ext_line)),
         ProofStep("I.17.3", "Relate exterior angle to interior angles", "Prop. I.16", StepKind.INTERSECTION, (c, ext_d)),
         ProofStep("I.17.4", "Sum of ABC and ACB < two right angles", "Prop. I.13 & I.17", StepKind.CONCLUSION, (ab, bc, ac)),
     )
@@ -790,11 +787,9 @@ def build_prop_i_17_angle_sum_bound(
         book=1,
         title="Triangle Angle Sum Bound",
         statement="In any triangle two angles taken together in any manner are less than two right angles.",
-        prerequisites=("P.1", "I.13", "I.16"),
+        prerequisites=("P.1", "P.2", "I.13", "I.16"),
         steps=steps,
     )
-
-
 def build_prop_i_18_greater_side_angle(
     a: Point2D,
     b: Point2D,
@@ -876,7 +871,7 @@ def build_prop_i_20_triangle_inequality(
 
     steps = (
         ProofStep("I.20.1", "Given triangle ABC", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
-        ProofStep("I.20.2", "Produce BA to D with AD = AC", "Prop. I.3", StepKind.CIRCLE, (ext_d, ext_ca)),
+        ProofStep("I.20.2", "Produce BA to D with AD = AC", "Postulate 2 & Prop. I.3", StepKind.CIRCLE, (ext_d, ext_ca)),
         ProofStep("I.20.3", "Join DC to form isosceles ACD", "Postulate 1 & Prop. I.5", StepKind.LINE, (join_bd,)),
         ProofStep("I.20.4", "BA + AC is greater than BC", "Prop. I.19 & I.20", StepKind.CONCLUSION, (ab, ac, bc)),
     )
@@ -885,11 +880,9 @@ def build_prop_i_20_triangle_inequality(
         book=1,
         title="Triangle Inequality",
         statement="In any triangle two sides taken together in any manner are greater than the remaining one.",
-        prerequisites=("P.1", "I.3", "I.5", "I.19"),
+        prerequisites=("P.1", "P.2", "I.3", "I.5", "I.19"),
         steps=steps,
     )
-
-
 def build_prop_i_21_interior_triangle(
     a: Point2D,
     b: Point2D,
@@ -933,6 +926,7 @@ def build_euclid_catalog() -> EuclidDAG:
     c_mid = Point2D(3.0, 0.0, "C")
 
     p1_line = Line2D(a, b)
+    p2_line = Line2D(a, b)
     p3_center = Point2D(3.0, 2.0, "O")
     p3_circle = Circle2D(p3_center, 2.0)
 
@@ -949,6 +943,22 @@ def build_euclid_catalog() -> EuclidDAG:
                 justification="Axiomatic root",
                 kind=StepKind.LINE,
                 entities=(a, b, p1_line),
+            ),
+        ),
+    )
+    postulate_2 = ProofNode(
+        prop_id="P.2",
+        book=1,
+        title="Postulate 2",
+        statement="To produce a finite straight line continuously in a straight line.",
+        prerequisites=(),
+        steps=(
+            ProofStep(
+                step_id="P.2.1",
+                title="Postulate 2",
+                justification="Axiomatic root",
+                kind=StepKind.LINE,
+                entities=(a, b, p2_line),
             ),
         ),
     )
@@ -974,9 +984,9 @@ def build_euclid_catalog() -> EuclidDAG:
         "Things equal to the same thing are also equal to one another.",
     )
 
-    for root in (postulate_1, postulate_3, cn_1):
+    for root in (postulate_1, postulate_2, postulate_3, cn_1):
         dag.register(root)
- 
+
     dag.register(build_prop_i_1(a, b))
     dag.register(build_prop_i_2_segment_transfer(origin, a, b))
     dag.register(build_prop_i_3_cut_off_segment(a, b, 2.0))
