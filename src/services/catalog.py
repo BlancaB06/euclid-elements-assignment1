@@ -917,6 +917,77 @@ def build_prop_i_21_interior_triangle(
         prerequisites=("P.1", "I.16", "I.20"),
         steps=steps,
     )
+def build_prop_i_22_triangle_from_segments(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    seg_d: float,
+    seg_e: float,
+    seg_f: float,
+) -> ProofNode:
+    """Book I, Prop. 22: Construct a triangle from three segments satisfying the triangle inequality."""
+    _require_distinct_points(a, b, "Prop. I.22")
+    _require_distinct_points(a, c, "Prop. I.22")
+    _require_distinct_points(b, c, "Prop. I.22")
+    if min(seg_d, seg_e, seg_f) <= 0.0:
+        raise GeometryValidationError("Prop. I.22 requires positive segment lengths.")
+    if (
+        seg_d + seg_e <= seg_f + 1e-9
+        or seg_d + seg_f <= seg_e + 1e-9
+        or seg_e + seg_f <= seg_d + 1e-9
+    ):
+        raise GeometryValidationError("Prop. I.22 requires triangle inequality on segments.")
+
+    base_line = Line2D(a, b)
+    circle_d = Circle2D(a, seg_d)
+    circle_e = Circle2D(b, seg_e)
+    apex_f = Point2D((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + seg_f * 0.5, "F")
+
+    steps = (
+        ProofStep("I.22.1", "Given three segments and ray from A", "Given", StepKind.GIVEN, (a, b, c, base_line)),
+        ProofStep("I.22.2", "Cut segments equal to D, E, F along ray", "Postulate 3 & Prop. I.3", StepKind.CIRCLE, (circle_d,)),
+        ProofStep("I.22.3", "Intersect circles centered at cut points", "Postulate 3 & Prop. I.20", StepKind.INTERSECTION, (circle_e, apex_f)),
+        ProofStep("I.22.4", "Join intersection to form required triangle", "Postulate 1 & Prop. I.22", StepKind.CONCLUSION, (apex_f, base_line)),
+    )
+    return ProofNode(
+        prop_id="I.22",
+        book=1,
+        title="Triangle from Three Segments",
+        statement="Out of three straight lines, which are equal to three given straight lines, to construct a triangle.",
+        prerequisites=("P.1", "P.3", "I.3", "I.20"),
+        steps=steps,
+    )
+
+
+def build_prop_i_23_copy_angle(
+    vertex: Point2D,
+    arm_a: Point2D,
+    arm_b: Point2D,
+    target_origin: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 23: Construct a rectilinear angle equal to a given angle on a given ray."""
+    _require_distinct_points(vertex, arm_a, "Prop. I.23")
+    _require_distinct_points(vertex, arm_b, "Prop. I.23")
+    _require_distinct_points(target_origin, arm_a, "Prop. I.23")
+
+    ray_base = Line2D(target_origin, arm_a)
+    helper_seg = Line2D(arm_a, arm_b)
+    copied_arm = Line2D(target_origin, arm_b)
+
+    steps = (
+        ProofStep("I.23.1", "Given angle BAC and target ray DE", "Given", StepKind.GIVEN, (vertex, arm_a, arm_b, target_origin, ray_base)),
+        ProofStep("I.23.2", "Join points on arms to form triangle", "Postulate 1", StepKind.LINE, (helper_seg,)),
+        ProofStep("I.23.3", "Construct congruent triangle on DE", "Prop. I.8 & Prop. I.22", StepKind.INTERSECTION, (arm_b, copied_arm)),
+        ProofStep("I.23.4", "Angle FDE equals angle BAC", "Prop. I.23", StepKind.CONCLUSION, (target_origin, copied_arm)),
+    )
+    return ProofNode(
+        prop_id="I.23",
+        book=1,
+        title="Copy Rectilinear Angle",
+        statement="On a given straight line and at a point on it to construct a rectilineal angle equal to a given rectilineal angle.",
+        prerequisites=("P.1", "I.8", "I.22"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -1035,4 +1106,24 @@ def build_euclid_catalog() -> EuclidDAG:
     dag.register(build_prop_i_19_greater_angle_side(ineq_a, ineq_b, ineq_c))
     dag.register(build_prop_i_20_triangle_inequality(ineq_a, ineq_b, ineq_c))
     dag.register(build_prop_i_21_interior_triangle(ineq_a, ineq_b, ineq_c, inner_d))
+
+    prop_i_22 = build_prop_i_22_triangle_from_segments(
+        Point2D(0.0, 0.0, "A"),
+        Point2D(4.0, 0.0, "B"),
+        Point2D(2.0, 3.0, "C"),
+        4.0,
+        3.5,
+        3.5,
+    )
+    prop_i_23 = build_prop_i_23_copy_angle(
+        Point2D(0.0, 0.0, "A"),
+        Point2D(4.0, 0.0, "B"),
+        Point2D(2.0, 3.0, "C"),
+        Point2D(0.0, -3.0, "D"),
+    )
+    for node in (
+        prop_i_22,
+        prop_i_23
+    ):
+        dag.register(node)
     return dag
