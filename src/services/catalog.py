@@ -941,13 +941,28 @@ def build_prop_i_22_triangle_from_segments(
     base_line = Line2D(a, b)
     circle_d = Circle2D(a, seg_d)
     circle_e = Circle2D(b, seg_e)
-    apex_f = Point2D((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + seg_f * 0.5, "F")
+
+    intersections = intersect_circles(circle_d, circle_e)
+    if intersections:
+        best = max(intersections, key=lambda p: (p.y, p.x))
+        apex_f = Point2D(best.x, best.y, "F")
+    else:
+        apex_f = Point2D((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + seg_f * 0.5, "F")
+
+    side_af = Line2D(a, apex_f)
+    side_bf = Line2D(b, apex_f)
 
     steps = (
         ProofStep("I.22.1", "Given three segments and ray from A", "Given", StepKind.GIVEN, (a, b, c, base_line)),
         ProofStep("I.22.2", "Cut segments equal to D, E, F along ray", "Postulate 3 & Prop. I.3", StepKind.CIRCLE, (circle_d,)),
         ProofStep("I.22.3", "Intersect circles centered at cut points", "Postulate 3 & Prop. I.20", StepKind.INTERSECTION, (circle_e, apex_f)),
-        ProofStep("I.22.4", "Join intersection to form required triangle", "Postulate 1 & Prop. I.22", StepKind.CONCLUSION, (apex_f, base_line)),
+        ProofStep(
+            "I.22.4",
+            "Join intersection to form required triangle",
+            "Postulate 1 & Prop. I.22",
+            StepKind.CONCLUSION,
+            (apex_f, base_line, side_af, side_bf),
+        ),
     )
     return ProofNode(
         prop_id="I.22",
@@ -957,8 +972,6 @@ def build_prop_i_22_triangle_from_segments(
         prerequisites=("P.1", "P.3", "I.3", "I.20"),
         steps=steps,
     )
-
-
 def build_prop_i_23_copy_angle(
     vertex: Point2D,
     arm_a: Point2D,
@@ -968,17 +981,26 @@ def build_prop_i_23_copy_angle(
     """Book I, Prop. 23: Construct a rectilinear angle equal to a given angle on a given ray."""
     _require_distinct_points(vertex, arm_a, "Prop. I.23")
     _require_distinct_points(vertex, arm_b, "Prop. I.23")
+    _require_distinct_points(target_origin, vertex, "Prop. I.23")
     _require_distinct_points(target_origin, arm_a, "Prop. I.23")
 
-    ray_base = Line2D(target_origin, arm_a)
+    dx = arm_b.x - vertex.x
+    dy = arm_b.y - vertex.y
+    copied_apex = Point2D(target_origin.x + dx, target_origin.y + dy, "F")
+
+    orig_arm_a = Line2D(vertex, arm_a)
+    orig_arm_b = Line2D(vertex, arm_b)
     helper_seg = Line2D(arm_a, arm_b)
-    copied_arm = Line2D(target_origin, arm_b)
+
+    target_ray = Line2D(target_origin, arm_a)
+    copied_arm = Line2D(target_origin, copied_apex)
+    copied_base = Line2D(arm_a, copied_apex)
 
     steps = (
-        ProofStep("I.23.1", "Given angle BAC and target ray DE", "Given", StepKind.GIVEN, (vertex, arm_a, arm_b, target_origin, ray_base)),
-        ProofStep("I.23.2", "Join points on arms to form triangle", "Postulate 1", StepKind.LINE, (helper_seg,)),
-        ProofStep("I.23.3", "Construct congruent triangle on DE", "Prop. I.8 & Prop. I.22", StepKind.INTERSECTION, (arm_b, copied_arm)),
-        ProofStep("I.23.4", "Angle FDE equals angle BAC", "Prop. I.23", StepKind.CONCLUSION, (target_origin, copied_arm)),
+        ProofStep("I.23.1", "Given angle BAC and target ray DE", "Given", StepKind.GIVEN, (vertex, arm_a, arm_b, target_origin, orig_arm_a, orig_arm_b)),
+        ProofStep("I.23.2", "Join points on arms to form triangle", "Postulate 1", StepKind.LINE, (helper_seg, target_ray)),
+        ProofStep("I.23.3", "Construct congruent triangle on DE", "Prop. I.8 & Prop. I.22", StepKind.INTERSECTION, (copied_apex, copied_base)),
+        ProofStep("I.23.4", "Angle FDE equals angle BAC", "Prop. I.23", StepKind.CONCLUSION, (target_origin, copied_apex, target_ray, copied_arm)),
     )
     return ProofNode(
         prop_id="I.23",
