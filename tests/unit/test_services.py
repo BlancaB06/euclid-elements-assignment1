@@ -543,3 +543,17 @@ def test_catalog_includes_postulate_2_root() -> None:
     assert p2.prerequisites == ()
     assert len(p2.steps) == 1
     assert p2.steps[0].entities
+
+def test_catalog_includes_props_i22_to_i23_expansion() -> None:
+    dag = build_euclid_catalog()
+    expected_ids = ("I.22", "I.23")
+
+    for prop_id in expected_ids:
+        node = dag.get(prop_id)
+        assert len(node.steps) == 4
+        assert all(step.entities for step in node.steps)
+
+    order = dag.topological_order()
+    assert order.index("I.20") < order.index("I.22")
+    assert order.index("I.22") < order.index("I.23")
+   
