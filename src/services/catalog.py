@@ -1021,12 +1021,29 @@ def _require_non_collinear(
     if abs(cross) <= 1e-9:
         raise GeometryValidationError(f"{context} requires non-collinear points.")
 
+def _build_comparison_triangle(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    dx: float = 5.5,
+    angle_factor: float = 0.55,
+) -> tuple[Point2D, Point2D, Point2D, Line2D, Line2D, Line2D]:
+    side_ab = a.distance_to(b)
+    side_ac = a.distance_to(c)
+
+    d = Point2D(a.x + dx, a.y, "D")
+    e = Point2D(d.x + side_ab, d.y, "E")
+    f = Point2D(
+        d.x + side_ac * angle_factor,
+        d.y + side_ac * 0.65,
+        "F",
+    )
+    return d, e, f, Line2D(d, e), Line2D(d, f), Line2D(e, f)
 
 def build_prop_i_24_hinge_inequality(
     a: Point2D,
     b: Point2D,
     c: Point2D,
-    offset_y: float = -4.0,
 ) -> ProofNode:
     """Book I, Prop. 24: Two sides equal, greater included angle implies greater third side."""
     _require_distinct_points(a, b, "Prop. I.24")
@@ -1037,16 +1054,37 @@ def build_prop_i_24_hinge_inequality(
     ab = Line2D(a, b)
     ac = Line2D(a, c)
     bc = Line2D(b, c)
-
-    a2 = Point2D(a.x, a.y + offset_y, "D")
-    b2 = Point2D(b.x, b.y + offset_y, "E")
-    c2 = Point2D(a.x + (c.x - a.x) * 0.7, a.y + offset_y + (c.y - a.y) * 0.7, "F")
+    d, e, f, de, df, ef = _build_comparison_triangle(a, b, c, dx=5.5, angle_factor=0.35)
 
     steps = (
-        ProofStep("I.24.1", "Given triangles with two equal pairs of sides", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
-        ProofStep("I.24.2", "Place comparison triangle with smaller angle", "Prop. I.23", StepKind.LINE, (a2, b2, c2, Line2D(a2, b2), Line2D(a2, c2))),
-        ProofStep("I.24.3", "Connect third vertices to compare bases", "Postulate 1 & Prop. I.5", StepKind.LINE, (Line2D(b2, c2),)),
-        ProofStep("I.24.4", "Base opposite larger angle is greater", "Prop. I.20 & Prop. I.24", StepKind.CONCLUSION, (bc, Line2D(b2, c2))),
+        ProofStep(
+            "I.24.1",
+            "Given triangles with two equal pairs of sides",
+            "Given",
+            StepKind.GIVEN,
+            (a, b, c, ab, ac, bc, d, e, f, de, df, ef),
+        ),
+        ProofStep(
+            "I.24.2",
+            "Copy greater included angle at vertex",
+            "Prop. I.23",
+            StepKind.LINE,
+            (ab, ac, de, df),
+        ),
+        ProofStep(
+            "I.24.3",
+            "Compare bases opposite the included angles",
+            "Prop. I.4 & Prop. I.5",
+            StepKind.INTERSECTION,
+            (bc, ef),
+        ),
+        ProofStep(
+            "I.24.4",
+            "Base opposite larger angle is greater",
+            "Prop. I.20 & Prop. I.24",
+            StepKind.CONCLUSION,
+            (a, b, c, ab, ac, bc, d, e, f, de, df, ef),
+        ),
     )
     return ProofNode(
         prop_id="I.24",
@@ -1062,7 +1100,6 @@ def build_prop_i_25_converse_hinge_inequality(
     a: Point2D,
     b: Point2D,
     c: Point2D,
-    offset_y: float = -4.0,
 ) -> ProofNode:
     """Book I, Prop. 25: Converse of the hinge theorem on included angles."""
     _require_distinct_points(a, b, "Prop. I.25")
@@ -1073,19 +1110,37 @@ def build_prop_i_25_converse_hinge_inequality(
     ab = Line2D(a, b)
     ac = Line2D(a, c)
     bc = Line2D(b, c)
-
-    a2 = Point2D(a.x, a.y + offset_y, "D")
-    b2 = Point2D(b.x, b.y + offset_y, "E")
-    c2 = Point2D(a.x + (c.x - a.x) * 0.7, a.y + offset_y + (c.y - a.y) * 0.7, "F")
-    side_de = Line2D(a2, b2)
-    side_df = Line2D(a2, c2)
-    base_ef = Line2D(b2, c2)
+    d, e, f, de, df, ef = _build_comparison_triangle(a, b, c, dx=5.5, angle_factor=0.30)
 
     steps = (
-        ProofStep("I.25.1", "Given triangles with two equal sides and unequal bases", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc, a2, b2, c2, side_de, side_df, base_ef)),
-        ProofStep("I.25.2", "Assume included angles are equal", "Prop. I.4", StepKind.LINE, (ab, ac)),
-        ProofStep("I.25.3", "Rule out smaller included angle by contradiction", "Prop. I.24", StepKind.LINE, (side_de, side_df)),
-        ProofStep("I.25.4", "Angle opposite greater base is greater", "Prop. I.25", StepKind.CONCLUSION, (bc, base_ef)),
+        ProofStep(
+            "I.25.1",
+            "Given triangles with two equal sides and unequal bases",
+            "Given",
+            StepKind.GIVEN,
+            (a, b, c, ab, ac, bc, d, e, f, de, df, ef),
+        ),
+        ProofStep(
+            "I.25.2",
+            "Assume included angles are equal",
+            "Prop. I.4",
+            StepKind.INTERSECTION,
+            (ab, ac, de, df),
+        ),
+        ProofStep(
+            "I.25.3",
+            "Rule out smaller included angle",
+            "Prop. I.24",
+            StepKind.LINE,
+            (bc, ef),
+        ),
+        ProofStep(
+            "I.25.4",
+            "Angle opposite greater base is greater",
+            "Prop. I.25",
+            StepKind.CONCLUSION,
+            (a, b, c, ab, ac, bc, d, e, f, de, df, ef),
+        ),
     )
     return ProofNode(
         prop_id="I.25",
