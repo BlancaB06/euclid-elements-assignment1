@@ -207,7 +207,7 @@ def test_prop_i_2_segment_transfer_valid_and_errors() -> None:
 
     node = build_prop_i_2_segment_transfer(origin, a, b)
     assert node.prop_id == "I.2"
-    assert node.prerequisites == ("P.1", "P.3", "I.1")
+    assert node.prerequisites == ("P.1", "P.3", "CN.2", "I.1")
     assert len(node.steps) == 4
 
     with pytest.raises(GeometryValidationError):
@@ -223,7 +223,7 @@ def test_prop_i_3_cut_off_segment_valid_and_errors() -> None:
 
     node = build_prop_i_3_cut_off_segment(a, b, 2.0)
     assert node.prop_id == "I.3"
-    assert node.prerequisites == ("P.3", "I.2")
+    assert node.prerequisites == ("P.3", "CN.2", "I.2")
     assert len(node.steps) == 3
 
     with pytest.raises(GeometryValidationError):
@@ -232,7 +232,6 @@ def test_prop_i_3_cut_off_segment_valid_and_errors() -> None:
     for invalid_length in (0.0, -1.0, 6.0, 9.0):
         with pytest.raises(GeometryValidationError):
             build_prop_i_3_cut_off_segment(a, b, invalid_length)
-
 
 def test_prop_i_11_perpendicular_valid_and_errors() -> None:
     a = Point2D(0.0, 0.0, "A")

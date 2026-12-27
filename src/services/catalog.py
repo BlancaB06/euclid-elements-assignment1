@@ -122,7 +122,7 @@ def build_prop_i_2_segment_transfer(origin: Point2D, a: Point2D, b: Point2D) -> 
         ProofStep(
             "I.2.4",
             "Place equal segment DE",
-            "Prop. I.2",
+            "Prop. I.2 & Common Notion 2",
             StepKind.CONCLUSION,
             (transferred_end, transferred_seg),
         ),
@@ -132,7 +132,7 @@ def build_prop_i_2_segment_transfer(origin: Point2D, a: Point2D, b: Point2D) -> 
         book=1,
         title="Segment Transfer",
         statement="To place a straight line equal to a given straight line at a given point.",
-        prerequisites=("P.1", "P.3", "I.1"),
+        prerequisites=("P.1", "P.3", "CN.2", "I.1"),
         steps=steps,
     )
 
@@ -159,7 +159,7 @@ def build_prop_i_3_cut_off_segment(
         ProofStep(
             "I.3.3",
             "Mark cut point E on AB",
-            "Prop. I.3",
+            "Prop. I.3 & Common Notion 2",
             StepKind.CONCLUSION,
             (cut_point, cut_seg),
         ),
@@ -169,7 +169,7 @@ def build_prop_i_3_cut_off_segment(
         book=1,
         title="Cut Off Equal Segment",
         statement="Given two unequal straight lines, to cut off from the greater a straight line equal to the less.",
-        prerequisites=("P.3", "I.2"),
+        prerequisites=("P.3", "CN.2", "I.2"),
         steps=steps,
     )
 
@@ -983,8 +983,12 @@ def build_euclid_catalog() -> EuclidDAG:
         "Common Notion 1",
         "Things equal to the same thing are also equal to one another.",
     )
-
-    for root in (postulate_1, postulate_2, postulate_3, cn_1):
+    cn_2 = _axiom_node(
+        "CN.2",
+        "Common Notion 2",
+        "If equals be added to equals, the wholes are equal.",
+    )
+    for root in (postulate_1, postulate_2, postulate_3, cn_1,cn_2):
         dag.register(root)
 
     dag.register(build_prop_i_1(a, b))
