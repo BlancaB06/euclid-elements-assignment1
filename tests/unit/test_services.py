@@ -544,9 +544,9 @@ def test_catalog_includes_postulate_2_root() -> None:
     assert len(p2.steps) == 1
     assert p2.steps[0].entities
 
-def test_catalog_includes_props_i22_to_i23_expansion() -> None:
+def test_catalog_includes_props_i22_to_i25_expansion() -> None:
     dag = build_euclid_catalog()
-    expected_ids = ("I.22", "I.23")
+    expected_ids = ("I.22", "I.23", "I.24", "I.25")
 
     for prop_id in expected_ids:
         node = dag.get(prop_id)
@@ -556,4 +556,57 @@ def test_catalog_includes_props_i22_to_i23_expansion() -> None:
     order = dag.topological_order()
     assert order.index("I.20") < order.index("I.22")
     assert order.index("I.22") < order.index("I.23")
-   
+    assert order.index("I.23") < order.index("I.24")
+    assert order.index("I.24") < order.index("I.25")
+
+from src.services.catalog import (
+    build_euclid_catalog,
+    build_prop_i_22_triangle_from_segments,
+    build_prop_i_23_copy_angle,
+    build_prop_i_24_hinge_inequality,
+    build_prop_i_25_converse_hinge_inequality,
+)
+def test_prop_i22_apex_lies_on_circle_intersections_and_rejects_invalid_sides() -> None:
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(4.0, 0.0, "B")
+    c = Point2D(2.0, 3.0, "C")
+
+    node = build_prop_i_22_triangle_from_segments(a, b, c, 4.0, 3.5, 3.5)
+    conclusion_entities = node.steps[-1].entities
+    apex = next(e for e in conclusion_entities if isinstance(e, Point2D) and e.label == "F")
+
+    assert a.distance_to(apex) == pytest.approx(4.0)
+    assert b.distance_to(apex) == pytest.approx(3.5)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_22_triangle_from_segments(a, b, c, 1.0, 2.0, 10.0)
+
+
+def test_prop_i23_transposes_apex_and_rejects_coincident_origin() -> None:
+    vertex = Point2D(0.0, 0.0, "A")
+    arm_a = Point2D(4.0, 0.0, "B")
+    arm_b = Point2D(2.0, 3.0, "C")
+    origin = Point2D(0.0, -3.0, "D")
+
+    node = build_prop_i_23_copy_angle(vertex, arm_a, arm_b, origin)
+    copied_apex = next(
+        e for e in node.steps[-1].entities if isinstance(e, Point2D) and e.label == "F"
+    )
+
+    assert copied_apex.x == pytest.approx(origin.x + (arm_b.x - vertex.x))
+    assert copied_apex.y == pytest.approx(origin.y + (arm_b.y - vertex.y))
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_23_copy_angle(vertex, arm_a, arm_b, vertex)
+
+
+def test_props_i24_and_i25_reject_collinear_points() -> None:
+    a = Point2D(0.0, 0.0, "A")
+    b = Point2D(2.0, 0.0, "B")
+    c = Point2D(5.0, 0.0, "C")
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_24_hinge_inequality(a, b, c)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_25_converse_hinge_inequality(a, b, c)
