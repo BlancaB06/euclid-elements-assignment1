@@ -38,6 +38,9 @@ class EuclidMainWindow(QMainWindow):
         self._master_sub_header = QLabel("Sub-header: Dependency Tree (Roots → Proofs)")
         self._catalog_tree = QTreeWidget()
         self._catalog_tree.setHeaderHidden(True)
+        self._catalog_tree.setIndentation(14)
+        self._catalog_tree.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self._catalog_tree.setTextElideMode(Qt.TextElideMode.ElideNone)
         self._master_sub_footer = QLabel("Sub-footer: 0 nodes")
 
         self._detail_sub_header = QLabel("Select a proposition")
