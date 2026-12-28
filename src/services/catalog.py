@@ -1217,6 +1217,127 @@ def build_prop_i_27_alternate_interior_angles_parallel(
         prerequisites=("I.16", "I.23"),
         steps=steps,
     )
+def build_prop_i_28_exterior_angle_parallelism(
+    p1: Point2D,
+    p2: Point2D,
+    q1: Point2D,
+    q2: Point2D,
+    t1: Point2D,
+    t2: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 28: Exterior or same-side interior angle condition for parallel lines."""
+    _require_distinct_points(p1, p2, "Prop. I.28")
+    _require_distinct_points(q1, q2, "Prop. I.28")
+    _require_distinct_points(t1, t2, "Prop. I.28")
+
+    line_ab = Line2D(p1, p2)
+    line_cd = Line2D(q1, q2)
+    transversal = Line2D(t1, t2)
+
+    steps = (
+        ProofStep(
+            "I.28.1",
+            "Given transversal with equal exterior and interior angles",
+            "Given",
+            StepKind.GIVEN,
+            (p1, p2, q1, q2, t1, t2, line_ab, line_cd, transversal),
+        ),
+        ProofStep(
+            "I.28.2",
+            "Relate exterior angle to vertical opposite angle",
+            "Prop. I.15",
+            StepKind.LINE,
+            (transversal,),
+        ),
+        ProofStep(
+            "I.28.3",
+            "Reduce to equal alternate interior angles",
+            "Prop. I.27",
+            StepKind.INTERSECTION,
+            (p1, q1),
+        ),
+        ProofStep(
+            "I.28.4",
+            "Lines AB and CD are parallel",
+            "Prop. I.28",
+            StepKind.CONCLUSION,
+            (line_ab, line_cd, transversal),
+        ),
+    )
+    return ProofNode(
+        prop_id="I.28",
+        book=1,
+        title="Exterior Angle Parallelism Criterion",
+        statement=(
+            "If a straight line falling on two straight lines makes the exterior angle "
+            "equal to the interior and opposite angle on the same side, or the interior "
+            "angles on the same side equal to two right angles, the straight lines will "
+            "be parallel to one another."
+        ),
+        prerequisites=("I.15", "I.27"),
+        steps=steps,
+    )
+
+
+def build_prop_i_29_parallel_alternate_angles(
+    p1: Point2D,
+    p2: Point2D,
+    q1: Point2D,
+    q2: Point2D,
+    t1: Point2D,
+    t2: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 29: Transversal on parallel lines yields equal alternate angles."""
+    _require_distinct_points(p1, p2, "Prop. I.29")
+    _require_distinct_points(q1, q2, "Prop. I.29")
+    _require_distinct_points(t1, t2, "Prop. I.29")
+
+    line_ab = Line2D(p1, p2)
+    line_cd = Line2D(q1, q2)
+    transversal = Line2D(t1, t2)
+
+    steps = (
+        ProofStep(
+            "I.29.1",
+            "Given parallel lines AB and CD cut by transversal",
+            "Given",
+            StepKind.GIVEN,
+            (p1, p2, q1, q2, t1, t2, line_ab, line_cd, transversal),
+        ),
+        ProofStep(
+            "I.29.2",
+            "Assume alternate angles are unequal and compare",
+            "Prop. I.27",
+            StepKind.INTERSECTION,
+            (p2, q2),
+        ),
+        ProofStep(
+            "I.29.3",
+            "Use straight-line angle sum to contradict",
+            "Prop. I.13 & I.15",
+            StepKind.LINE,
+            (line_ab, line_cd),
+        ),
+        ProofStep(
+            "I.29.4",
+            "Alternate interior angles are equal",
+            "Prop. I.29",
+            StepKind.CONCLUSION,
+            (line_ab, line_cd, transversal),
+        ),
+    )
+    return ProofNode(
+        prop_id="I.29",
+        book=1,
+        title="Alternate Angles on Parallel Lines",
+        statement=(
+            "A straight line falling on parallel straight lines makes the alternate angles "
+            "equal to one another, the exterior angle equal to the interior and opposite "
+            "angle, and the interior angles on the same side equal to two right angles."
+        ),
+        prerequisites=("I.13", "I.15", "I.27"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -1385,4 +1506,23 @@ def build_euclid_catalog() -> EuclidDAG:
         Point2D(2.0, 4.0, "T2"),
     )
     dag.register(prop_i_27)
+    prop_i_28 = build_prop_i_28_exterior_angle_parallelism(
+        Point2D(-4.0, 2.0, "P1"),
+        Point2D(4.0, 2.0, "P2"),
+        Point2D(-4.0, -2.0, "Q1"),
+        Point2D(4.0, -2.0, "Q2"),
+        Point2D(-2.0, -4.0, "T1"),
+        Point2D(2.0, 4.0, "T2"),
+    )
+    dag.register(prop_i_28)
+
+    prop_i_29 = build_prop_i_29_parallel_alternate_angles(
+        Point2D(-4.0, 2.0, "P1"),
+        Point2D(4.0, 2.0, "P2"),
+        Point2D(-4.0, -2.0, "Q1"),
+        Point2D(4.0, -2.0, "Q2"),
+        Point2D(-2.0, -4.0, "T1"),
+        Point2D(2.0, 4.0, "T2"),
+    )
+    dag.register(prop_i_29)
     return dag
