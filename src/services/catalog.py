@@ -1150,6 +1150,73 @@ def build_prop_i_25_converse_hinge_inequality(
         prerequisites=("I.4", "I.24"),
         steps=steps,
     )
+
+def build_prop_i_26_aas_asa_congruence(
+    a: Point2D,
+    b: Point2D,
+    c: Point2D,
+    dx: float = 5.5,
+) -> ProofNode:
+    """Book I, Prop. 26: AAS / ASA triangle congruence."""
+    _require_distinct_points(a, b, "Prop. I.26")
+    _require_distinct_points(a, c, "Prop. I.26")
+    _require_distinct_points(b, c, "Prop. I.26")
+    _require_non_collinear(a, b, c, "Prop. I.26")
+
+    d = Point2D(a.x + dx, a.y, "D")
+    e = Point2D(b.x + dx, b.y, "E")
+    f = Point2D(c.x + dx, c.y, "F")
+
+    t1 = (a, b, c, Line2D(a, b), Line2D(a, c), Line2D(b, c))
+    t2 = (d, e, f, Line2D(d, e), Line2D(d, f), Line2D(e, f))
+
+    steps = (
+        ProofStep("I.26.1", "Given two triangles with two equal angles and one side", "Given", StepKind.GIVEN, t1 + t2),
+        ProofStep("I.26.2", "Assume unequal third sides and cut equal segment", "Prop. I.3", StepKind.LINE, (Line2D(d, f), Line2D(e, f))),
+        ProofStep("I.26.3", "Apply SAS congruence to contradict exterior angle", "Prop. I.4 & I.16", StepKind.INTERSECTION, (c, f)),
+        ProofStep("I.26.4", "Triangles are congruent in remaining sides and angle", "Prop. I.26", StepKind.CONCLUSION, t1 + t2),
+    )
+    return ProofNode(
+        prop_id="I.26",
+        book=1,
+        title="AAS / ASA Congruence",
+        statement="If two triangles have two angles equal to two angles respectively, and one side equal to one side, then they also have the remaining sides equal and the remaining angle equal.",
+        prerequisites=("I.4", "I.16", "I.23"),
+        steps=steps,
+    )
+
+
+def build_prop_i_27_alternate_interior_angles_parallel(
+    p1: Point2D,
+    p2: Point2D,
+    q1: Point2D,
+    q2: Point2D,
+    t1: Point2D,
+    t2: Point2D,
+) -> ProofNode:
+    """Book I, Prop. 27: Equal alternate interior angles imply parallel lines."""
+    _require_distinct_points(p1, p2, "Prop. I.27")
+    _require_distinct_points(q1, q2, "Prop. I.27")
+    _require_distinct_points(t1, t2, "Prop. I.27")
+
+    line_ab = Line2D(p1, p2)
+    line_cd = Line2D(q1, q2)
+    transversal = Line2D(t1, t2)
+
+    steps = (
+        ProofStep("I.27.1", "Given transversal cutting two lines with equal alternate angles", "Given", StepKind.GIVEN, (p1, p2, q1, q2, t1, t2, line_ab, line_cd, transversal)),
+        ProofStep("I.27.2", "Suppose lines meet at a point forming a triangle", "Postulate 2", StepKind.INTERSECTION, (t1, t2)),
+        ProofStep("I.27.3", "Compare exterior and interior opposite angles", "Prop. I.16", StepKind.LINE, (line_ab, line_cd)),
+        ProofStep("I.27.4", "Lines do not meet and are parallel", "Prop. I.27", StepKind.CONCLUSION, (line_ab, line_cd, transversal)),
+    )
+    return ProofNode(
+        prop_id="I.27",
+        book=1,
+        title="Alternate Interior Angles Parallelism",
+        statement="If a straight line falling on two straight lines makes the alternate angles equal to one another, the straight lines will be parallel to one another.",
+        prerequisites=("I.16", "I.23"),
+        steps=steps,
+    )
 def build_euclid_catalog() -> EuclidDAG:
     """Build the default Book I dependency DAG with postulates/common notions as roots."""
     dag = EuclidDAG()
@@ -1301,4 +1368,21 @@ def build_euclid_catalog() -> EuclidDAG:
 
     ):
         dag.register(node)
+
+        prop_i_26 = build_prop_i_26_aas_asa_congruence(
+        Point2D(0.0, 0.0, "A"),
+        Point2D(4.0, 0.0, "B"),
+        Point2D(2.0, 3.0, "C"),
+    )
+    dag.register(prop_i_26)
+
+    prop_i_27 = build_prop_i_27_alternate_interior_angles_parallel(
+        Point2D(-4.0, 2.0, "P1"),
+        Point2D(4.0, 2.0, "P2"),
+        Point2D(-4.0, -2.0, "Q1"),
+        Point2D(4.0, -2.0, "Q2"),
+        Point2D(-2.0, -4.0, "T1"),
+        Point2D(2.0, 4.0, "T2"),
+    )
+    dag.register(prop_i_27)
     return dag
