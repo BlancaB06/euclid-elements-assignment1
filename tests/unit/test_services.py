@@ -610,3 +610,22 @@ def test_props_i24_and_i25_reject_collinear_points() -> None:
 
     with pytest.raises(GeometryValidationError):
         build_prop_i_25_converse_hinge_inequality(a, b, c)
+
+def test_catalog_includes_props_i22_to_i27_expansion() -> None:
+    dag = build_euclid_catalog()
+    expected_ids = ("I.22", "I.23", "I.24", "I.25", "I.26", "I.27")
+
+    for prop_id in expected_ids:
+        node = dag.get(prop_id)
+        assert len(node.steps) == 4
+        assert all(step.entities for step in node.steps)
+
+    order = dag.topological_order()
+    assert order.index("I.20") < order.index("I.22")
+    assert order.index("I.22") < order.index("I.23")
+    assert order.index("I.23") < order.index("I.24")
+    assert order.index("I.24") < order.index("I.25")
+    assert order.index("I.16") < order.index("I.26")
+    assert order.index("I.23") < order.index("I.26")
+    assert order.index("I.16") < order.index("I.27")
+    assert order.index("I.23") < order.index("I.27")
