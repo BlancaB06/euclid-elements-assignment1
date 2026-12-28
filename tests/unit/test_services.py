@@ -629,3 +629,42 @@ def test_catalog_includes_props_i22_to_i27_expansion() -> None:
     assert order.index("I.23") < order.index("I.26")
     assert order.index("I.16") < order.index("I.27")
     assert order.index("I.23") < order.index("I.27")
+
+
+
+from src.geometry_framework.primitives import Point2D
+from src.services.catalog import (
+    build_euclid_catalog,
+    build_prop_i_28_exterior_angle_parallelism,
+    build_prop_i_29_parallel_alternate_angles,
+)
+
+
+def test_catalog_includes_props_i28_and_i29() -> None:
+    dag = build_euclid_catalog()
+
+    for prop_id in ("I.28", "I.29"):
+        node = dag.get(prop_id)
+        assert len(node.steps) == 4
+        assert all(step.entities for step in node.steps)
+
+    order = dag.topological_order()
+    assert order.index("I.27") < order.index("I.28")
+    assert order.index("I.15") < order.index("I.28")
+    assert order.index("I.27") < order.index("I.29")
+    assert order.index("I.13") < order.index("I.29")
+
+
+def test_props_i28_and_i29_reject_coincident_line_endpoints() -> None:
+    p1 = Point2D(-4.0, 2.0, "P1")
+    p2 = Point2D(4.0, 2.0, "P2")
+    q1 = Point2D(-4.0, -2.0, "Q1")
+    q2 = Point2D(4.0, -2.0, "Q2")
+    t1 = Point2D(-2.0, -4.0, "T1")
+    t2 = Point2D(2.0, 4.0, "T2")
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_28_exterior_angle_parallelism(p1, p1, q1, q2, t1, t2)
+
+    with pytest.raises(GeometryValidationError):
+        build_prop_i_29_parallel_alternate_angles(p1, p2, q1, q1, t1, t2)
