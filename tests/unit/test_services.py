@@ -668,3 +668,4 @@ def test_props_i28_and_i29_reject_coincident_line_endpoints() -> None:
 
     with pytest.raises(GeometryValidationError):
         build_prop_i_29_parallel_alternate_angles(p1, p2, q1, q1, t1, t2)
+
