@@ -984,23 +984,69 @@ def build_prop_i_23_copy_angle(
     _require_distinct_points(target_origin, vertex, "Prop. I.23")
     _require_distinct_points(target_origin, arm_a, "Prop. I.23")
 
-    dx = arm_b.x - vertex.x
-    dy = arm_b.y - vertex.y
-    copied_apex = Point2D(target_origin.x + dx, target_origin.y + dy, "F")
+    vec_ab_x = arm_a.x - vertex.x
+    vec_ab_y = arm_a.y - vertex.y
+    vec_ac_x = arm_b.x - vertex.x
+    vec_ac_y = arm_b.y - vertex.y
+
+    len_ab = math.hypot(vec_ab_x, vec_ab_y)
+    len_ac = math.hypot(vec_ac_x, vec_ac_y)
+    len_bc = math.hypot(arm_b.x - arm_a.x, arm_b.y - arm_a.y)
+
+    # Punctul E pe raza țintă la distanța AB de D (target_origin).
+    target_end = Point2D(target_origin.x + vec_ab_x, target_origin.y + vec_ab_y, "E")
+
+    # Intersecția cercurilor C(D, |AC|) și C(E, |BC|) pentru vârful F (cu fallback sigur).
+    copied_apex = _intersect_or_translate_apex(
+        origin=target_origin,
+        end=target_end,
+        radius_origin=len_ac,
+        radius_end=len_bc,
+        fallback_dx=vec_ac_x,
+        fallback_dy=vec_ac_y,
+        label="F",
+    )
 
     orig_arm_a = Line2D(vertex, arm_a)
     orig_arm_b = Line2D(vertex, arm_b)
     helper_seg = Line2D(arm_a, arm_b)
 
-    target_ray = Line2D(target_origin, arm_a)
+    target_ray = Line2D(target_origin, target_end)
     copied_arm = Line2D(target_origin, copied_apex)
-    copied_base = Line2D(arm_a, copied_apex)
+    copied_base = Line2D(target_end, copied_apex)
+
+    circle_at_d = Circle2D(target_origin, len_ac)
+    circle_at_e = Circle2D(target_end, len_bc)
 
     steps = (
-        ProofStep("I.23.1", "Given angle BAC and target ray DE", "Given", StepKind.GIVEN, (vertex, arm_a, arm_b, target_origin, orig_arm_a, orig_arm_b)),
-        ProofStep("I.23.2", "Join points on arms to form triangle", "Postulate 1", StepKind.LINE, (helper_seg, target_ray)),
-        ProofStep("I.23.3", "Construct congruent triangle on DE", "Prop. I.8 & Prop. I.22", StepKind.INTERSECTION, (copied_apex, copied_base)),
-        ProofStep("I.23.4", "Angle FDE equals angle BAC", "Prop. I.23", StepKind.CONCLUSION, (target_origin, copied_apex, target_ray, copied_arm)),
+        ProofStep(
+            "I.23.1",
+            "Given angle BAC and target ray DE",
+            "Given",
+            StepKind.GIVEN,
+            (vertex, arm_a, arm_b, target_origin, target_end, orig_arm_a, orig_arm_b),
+        ),
+        ProofStep(
+            "I.23.2",
+            "Join BC to close reference triangle ABC and place ray DE",
+            "Postulate 1",
+            StepKind.LINE,
+            (helper_seg, target_ray),
+        ),
+        ProofStep(
+            "I.23.3",
+            "Transfer sides AC and BC with circles at D and E to locate F",
+            "Prop. I.8 & Prop. I.22",
+            StepKind.INTERSECTION,
+            (circle_at_d, circle_at_e, copied_apex),
+        ),
+        ProofStep(
+            "I.23.4",
+            "Join DF and EF: angle FDE equals angle BAC",
+            "Prop. I.8",
+            StepKind.CONCLUSION,
+            (target_origin, target_end, copied_apex, target_ray, copied_arm, copied_base),
+        ),
     )
     return ProofNode(
         prop_id="I.23",
@@ -1011,6 +1057,44 @@ def build_prop_i_23_copy_angle(
         steps=steps,
     )
 
+
+def _intersect_or_translate_apex(
+    *,
+    origin: Point2D,
+    end: Point2D,
+    radius_origin: float,
+    radius_end: float,
+    fallback_dx: float,
+    fallback_dy: float,
+    label: str,
+) -> Point2D:
+    dx = end.x - origin.x
+    dy = end.y - origin.y
+    dist = math.hypot(dx, dy)
+    if dist <= 1e-9 or radius_origin <= 1e-9 or radius_end <= 1e-9:
+        return Point2D(origin.x + fallback_dx, origin.y + fallback_dy, label)
+
+    # Proiecția intersecției pe axa DE.
+    a = (radius_origin * radius_origin - radius_end * radius_end + dist * dist) / (2.0 * dist)
+    h_sq = radius_origin * radius_origin - a * a
+    if h_sq < 0.0:
+        return Point2D(origin.x + fallback_dx, origin.y + fallback_dy, label)
+
+    h = math.sqrt(h_sq)
+    ux = dx / dist
+    uy = dy / dist
+    px = origin.x + a * ux
+    py = origin.y + a * uy
+
+    # Alege semiplanul cu y mai mare (sau cel mai apropiat de translația inițială).
+    cand_1 = (px - h * uy, py + h * ux)
+    cand_2 = (px + h * uy, py - h * ux)
+    target_x = origin.x + fallback_dx
+    target_y = origin.y + fallback_dy
+    d1 = math.hypot(cand_1[0] - target_x, cand_1[1] - target_y)
+    d2 = math.hypot(cand_2[0] - target_x, cand_2[1] - target_y)
+    fx, fy = cand_1 if d1 <= d2 else cand_2
+    return Point2D(fx, fy, label)
 def _require_non_collinear(
     a: Point2D,
     b: Point2D,
