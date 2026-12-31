@@ -707,12 +707,37 @@ def build_prop_i_14_converse_straight_line_angles(
     line_cd = Line2D(foot, ray_pt)
     ext_e = Point2D(2.0 * foot.x - ray_pt.x, 2.0 * foot.y - ray_pt.y, "E")
     ext_line = Line2D(foot, ext_e)
+    full_line_dce = Line2D(ray_pt, ext_e)
 
     steps = (
-        ProofStep("I.14.1", "Given adjacent rays at C", "Given", StepKind.GIVEN, (a, b, foot, ray_pt, line_ab, line_cd)),
-        ProofStep("I.14.2", "Produce ray to hypothetical E", "Postulate 1 & Postulate 2", StepKind.LINE, (ext_line,)),
-        ProofStep("I.14.3", "Compare sum with two right angles", "Prop. I.13", StepKind.INTERSECTION, (foot, ext_e)),
-        ProofStep("I.14.4", "CB and CE form one straight line", "Prop. I.14", StepKind.CONCLUSION, (line_ab, ext_line)),
+        ProofStep(
+            "I.14.1",
+            "Given adjacent rays at C",
+            "Given",
+            StepKind.GIVEN,
+            (a, b, foot, ray_pt, line_ab, line_cd),
+        ),
+        ProofStep(
+            "I.14.2",
+            "Produce DC through C to hypothetical E",
+            "Postulate 1 & Postulate 2",
+            StepKind.LINE,
+            (ext_line,),
+        ),
+        ProofStep(
+            "I.14.3",
+            "Compare sum with two right angles",
+            "Prop. I.13",
+            StepKind.INTERSECTION,
+            (foot, ext_e),
+        ),
+        ProofStep(
+            "I.14.4",
+            "DC and CE form one straight line",
+            "Prop. I.14",
+            StepKind.CONCLUSION,
+            (line_cd, ext_line, full_line_dce),
+        ),
     )
     return ProofNode(
         prop_id="I.14",
@@ -896,15 +921,42 @@ def build_prop_i_20_triangle_inequality(
     ab = Line2D(a, b)
     ac = Line2D(a, c)
     bc = Line2D(b, c)
+
+    len_ac = a.distance_to(c)
     ext_d = Point2D(2.0 * a.x - c.x, 2.0 * a.y - c.y, "D")
+    cut_circle = Circle2D(a, len_ac)
     ext_ca = Line2D(c, ext_d)
     join_bd = Line2D(b, ext_d)
 
     steps = (
-        ProofStep("I.20.1", "Given triangle ABC", "Given", StepKind.GIVEN, (a, b, c, ab, ac, bc)),
-        ProofStep("I.20.2", "Produce BA to D with AD = AC", "Postulate 2 & Prop. I.3", StepKind.CIRCLE, (ext_d, ext_ca)),
-        ProofStep("I.20.3", "Join DC to form isosceles ACD", "Postulate 1 & Prop. I.5", StepKind.LINE, (join_bd,)),
-        ProofStep("I.20.4", "BA + AC is greater than BC", "Prop. I.19 & I.20", StepKind.CONCLUSION, (ab, ac, bc)),
+        ProofStep(
+            "I.20.1",
+            "Given triangle ABC",
+            "Given",
+            StepKind.GIVEN,
+            (a, b, c, ab, ac, bc),
+        ),
+        ProofStep(
+            "I.20.2",
+            "Produce CA through A to D with AD = AC",
+            "Postulate 2 & Prop. I.3",
+            StepKind.CIRCLE,
+            (cut_circle, ext_d, ext_ca),
+        ),
+        ProofStep(
+            "I.20.3",
+            "Join BD to form triangle BCD (with isosceles ABD)",
+            "Postulate 1 & Prop. I.5",
+            StepKind.LINE,
+            (join_bd,),
+        ),
+        ProofStep(
+            "I.20.4",
+            "BA + AC is greater than BC",
+            "Prop. I.19 & I.20",
+            StepKind.CONCLUSION,
+            (ab, ac, bc, join_bd),
+        ),
     )
     return ProofNode(
         prop_id="I.20",
