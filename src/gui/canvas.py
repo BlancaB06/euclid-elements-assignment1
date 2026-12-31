@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QSizePolicy, QWidget
 
 from src.geometry_framework import Circle2D, Line2D, Point2D
 from src.services import AnimationFrame, GeometricEntity, ProofStep
@@ -15,7 +15,8 @@ class ProofCanvas(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setMinimumSize(640, 420)
+        self.setMinimumSize(640, 460)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self._frame: AnimationFrame | None = None
 
     def set_frame(self, frame: AnimationFrame | None) -> None:
@@ -26,25 +27,75 @@ class ProofCanvas(QWidget):
     def paintEvent(self, event) -> None:  # type: ignore[override]
         super().paintEvent(event)
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-        painter.fillRect(self.rect(), QColor("#11161f"))
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+            painter.fillRect(self.rect(), QColor("#11161f"))
 
-        if self._frame is None:
-            return
+            if self._frame is None:
+                return
 
-        scale = 55.0
-        origin = QPointF(self.width() * 0.25, self.height() * 0.65)
+            steps = [*self._frame.completed_steps, self._frame.step]
+            bounds = self._compute_bounds(steps)
+            if bounds is None:
+                return
 
-        def to_screen(pt: Point2D) -> QPointF:
-            return QPointF(origin.x() + pt.x * scale, origin.y() - pt.y * scale)
+            min_x, max_x, min_y, max_y = bounds
+            span_x = max(max_x - min_x, 1e-6)
+            span_y = max(max_y - min_y, 1e-6)
 
-        # Completed steps in muted slate/cyan.
-        for step in self._frame.completed_steps:
-            self._draw_step(painter, step, to_screen, scale, alpha=1.0, active=False)
+            pad_x = 44.0
+            pad_y = 36.0
+            avail_w = max(self.width() - 2.0 * pad_x, 1.0)
+            avail_h = max(self.height() - 2.0 * pad_y, 1.0)
 
-        # Active step modulated by normalized progress.
-        alpha = max(0.25, min(1.0, self._frame.progress))
-        self._draw_step(painter, self._frame.step, to_screen, scale, alpha=alpha, active=True)
+            scale = min(avail_w / span_x, avail_h / span_y)
+            center_x = 0.5 * (min_x + max_x)
+            center_y = 0.5 * (min_y + max_y)
+            mid_screen = QPointF(self.width() * 0.5, self.height() * 0.5)
+
+            def to_screen(pt: Point2D) -> QPointF:
+                return QPointF(
+                    mid_screen.x() + (pt.x - center_x) * scale,
+                    mid_screen.y() - (pt.y - center_y) * scale,
+                )
+
+            # Completed steps in muted slate/cyan.
+            for step in self._frame.completed_steps:
+                self._draw_step(painter, step, to_screen, scale, alpha=1.0, active=False)
+
+            # Active step modulated by normalized progress.
+            alpha = max(0.25, min(1.0, self._frame.progress))
+            self._draw_step(painter, self._frame.step, to_screen, scale, alpha=alpha, active=True)
+        finally:
+            painter.end()
+
+    @staticmethod
+    def _compute_bounds(steps: list[ProofStep]) -> tuple[float, float, float, float] | None:
+        points: list[tuple[float, float]] = []
+        for step in steps:
+            for entity in step.entities:
+                if isinstance(entity, Point2D):
+                    points.append((entity.x, entity.y))
+                elif isinstance(entity, Circle2D):
+                    r = entity.radius
+                    points.extend(
+                        [
+                            (entity.center.x - r, entity.center.y - r),
+                            (entity.center.x + r, entity.center.y + r),
+                        ]
+                    )
+                elif isinstance(entity, Line2D):
+                    points.extend([(entity.a.x, entity.a.y), (entity.b.x, entity.b.y)])
+
+        if not points:
+            return None
+
+        return (
+            min(p[0] for p in points),
+            max(p[0] for p in points),
+            min(p[1] for p in points),
+            max(p[1] for p in points),
+        )
 
     def _draw_step(
         self,
@@ -76,7 +127,6 @@ class ProofCanvas(QWidget):
             painter.drawEllipse(center, 4.5, 4.5)
             if entity.label:
                 painter.drawText(center + QPointF(7.0, -5.0), entity.label)
-        
         elif isinstance(entity, Circle2D):
             center = to_screen(entity.center)
             radius_px = entity.radius * scale
