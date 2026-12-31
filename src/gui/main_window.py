@@ -26,7 +26,7 @@ class EuclidMainWindow(QMainWindow):
     def __init__(self, dag: EuclidDAG, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setWindowTitle("Euclid's Elements Explorer")
-        self.resize(1360, 840)
+        self.resize(1360, 780)
 
         self._dag = dag
         self._animator: ProofAnimator | None = None
@@ -59,8 +59,8 @@ class EuclidMainWindow(QMainWindow):
 
         self._statement_scroll = QScrollArea()
         self._statement_scroll.setWidgetResizable(True)
-        self._statement_scroll.setMinimumHeight(44)
-        self._statement_scroll.setMaximumHeight(64)
+        self._statement_scroll.setMinimumHeight(36)
+        self._statement_scroll.setMaximumHeight(54)
         self._statement_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         self._statement_label = QLabel("")
         self._statement_label.setWordWrap(True)
@@ -70,14 +70,14 @@ class EuclidMainWindow(QMainWindow):
         self._statement_scroll.setWidget(self._statement_label)
 
         self._canvas = ProofCanvas()
-        self._canvas.setMinimumHeight(420)
+        self._canvas.setMinimumSize(480, 240)
 
         self._steps_list = QListWidget()
-        self._steps_list.setMinimumHeight(96)
-        self._steps_list.setMaximumHeight(136)
+        self._steps_list.setMinimumHeight(76)
+        self._steps_list.setMaximumHeight(112)
 
         self._step_label = QLabel("Step: -")
-        self._step_label.setMinimumHeight(24)
+        self._step_label.setMinimumHeight(22)
         self._step_label.setWordWrap(True)
 
         self._play_btn = QPushButton("Play")
@@ -98,7 +98,7 @@ class EuclidMainWindow(QMainWindow):
         root = QWidget()
         outer = QVBoxLayout(root)
         outer.setContentsMargins(12, 10, 12, 10)
-        outer.setSpacing(8)
+        outer.setSpacing(6)
         outer.addWidget(self._main_header)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -112,14 +112,14 @@ class EuclidMainWindow(QMainWindow):
         left_panel.addWidget(self._catalog_tree, stretch=1)
         left_panel.addWidget(self._master_sub_footer)
 
-        right_content = QWidget()
-        right_panel = QVBoxLayout(right_content)
-        right_panel.setContentsMargins(6, 0, 4, 0)
-        right_panel.setSpacing(8)
+        right_widget = QWidget()
+        right_panel = QVBoxLayout(right_widget)
+        right_panel.setContentsMargins(6, 0, 0, 0)
+        right_panel.setSpacing(6)
         right_panel.addWidget(self._detail_sub_header)
         right_panel.addWidget(self._deps_label)
         right_panel.addWidget(self._statement_scroll)
-        right_panel.addWidget(self._canvas, stretch=5)
+        right_panel.addWidget(self._canvas, stretch=4)
         right_panel.addWidget(self._steps_list, stretch=1)
         right_panel.addWidget(self._step_label)
 
@@ -131,13 +131,8 @@ class EuclidMainWindow(QMainWindow):
         right_panel.addLayout(controls)
         right_panel.addWidget(self._detail_sub_footer)
 
-        right_scroll = QScrollArea()
-        right_scroll.setWidgetResizable(True)
-        right_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
-        right_scroll.setWidget(right_content)
-
         splitter.addWidget(left_widget)
-        splitter.addWidget(right_scroll)
+        splitter.addWidget(right_widget)
         splitter.setSizes([310, 1050])
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
