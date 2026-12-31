@@ -268,32 +268,65 @@ def build_prop_i_9_bisect_angle(
     _require_distinct_points(vertex, arm_a, "Prop. I.9")
     _require_distinct_points(vertex, arm_b, "Prop. I.9")
 
-    ray_a = Line2D(vertex, arm_a)
-    ray_b = Line2D(vertex, arm_b)
-
-    radius = min(vertex.distance_to(arm_a), vertex.distance_to(arm_b)) * 0.6
+    dist_a = vertex.distance_to(arm_a)
+    dist_b = vertex.distance_to(arm_b)
+    radius = min(dist_a, dist_b) * 0.6
     if radius <= 1e-6:
         raise GeometryValidationError("Prop. I.9 requires non-degenerate angle arms.")
 
+    # Evită eticheta duplicată "E" pe capătul laturii superioare (dacă e cazul).
+    arm_b_display = (
+        Point2D(arm_b.x, arm_b.y, "C")
+        if arm_b.label == "E"
+        else arm_b
+    )
+
+    ray_a = Line2D(vertex, arm_a)
+    ray_b = Line2D(vertex, arm_b_display)
+
+    # Punctele D și E exact pe cercul de rază `radius` centrat în `vertex`.
+    ux_a = (arm_a.x - vertex.x) / dist_a
+    uy_a = (arm_a.y - vertex.y) / dist_a
+    ux_b = (arm_b.x - vertex.x) / dist_b
+    uy_b = (arm_b.y - vertex.y) / dist_b
+
     arc_circle = Circle2D(vertex, radius)
-    pt_d = Point2D(
-        vertex.x + (arm_a.x - vertex.x) * 0.6,
-        vertex.y + (arm_a.y - vertex.y) * 0.6,
-        "D",
-    )
-    pt_e = Point2D(
-        vertex.x + (arm_b.x - vertex.x) * 0.6,
-        vertex.y + (arm_b.y - vertex.y) * 0.6,
-        "E",
-    )
+    pt_d = Point2D(vertex.x + ux_a * radius, vertex.y + uy_a * radius, "D")
+    pt_e = Point2D(vertex.x + ux_b * radius, vertex.y + uy_b * radius, "E")
     seg_de = Line2D(pt_d, pt_e)
 
-    eq_apex = build_prop_i_1(pt_d, pt_e)
-    apex_f = eq_apex.steps[3].entities[0]
-    assert isinstance(apex_f, Point2D)
-    apex_f = Point2D(apex_f.x, apex_f.y, "F")
+    # Construiește triunghiul echilateral DEF prin I.1.
+    eq_node = build_prop_i_1(pt_d, pt_e)
+    side_len = pt_d.distance_to(pt_e)
 
+    # Direcția exactă a bisectoarei (suma versorilor laturilor).
+    bis_x = ux_a + ux_b
+    bis_y = uy_a + uy_b
+    bis_norm = math.hypot(bis_x, bis_y)
+
+    mid_x = (pt_d.x + pt_e.x) * 0.5
+    mid_y = (pt_d.y + pt_e.y) * 0.5
+
+    if bis_norm > 1e-9:
+        # Înălțimea triunghiului echilateral de latură `side_len`.
+        height = side_len * math.sqrt(3.0) * 0.5
+        apex_f = Point2D(
+            mid_x + (bis_x / bis_norm) * height,
+            mid_y + (bis_y / bis_norm) * height,
+            "F",
+        )
+    else:
+        # Cazul limită de unghi alungit (180°): păstrează vârful dat de I.1.
+        raw_apex = eq_node.steps[3].entities[0]
+        assert isinstance(raw_apex, Point2D)
+        apex_f = Point2D(raw_apex.x, raw_apex.y, "F")
+
+    side_df = Line2D(pt_d, apex_f)
+    side_ef = Line2D(pt_e, apex_f)
     bisector = Line2D(vertex, apex_f)
+
+    circle_d = Circle2D(pt_d, side_len)
+    circle_e = Circle2D(pt_e, side_len)
 
     steps = (
         ProofStep(
@@ -301,7 +334,7 @@ def build_prop_i_9_bisect_angle(
             "Given angle arms",
             "Postulate 1",
             StepKind.GIVEN,
-            (vertex, arm_a, arm_b, ray_a, ray_b),
+            (vertex, arm_a, arm_b_display, ray_a, ray_b),
         ),
         ProofStep(
             "I.9.2",
@@ -315,7 +348,7 @@ def build_prop_i_9_bisect_angle(
             "Construct equilateral triangle on DE",
             "Prop. I.1",
             StepKind.INTERSECTION,
-            (apex_f,),
+            (circle_d, circle_e, side_df, side_ef, apex_f),
         ),
         ProofStep(
             "I.9.4",
@@ -333,8 +366,6 @@ def build_prop_i_9_bisect_angle(
         prerequisites=("P.1", "I.1", "I.3"),
         steps=steps,
     )
-
-
 def build_prop_i_12_drop_perpendicular(
     point_p: Point2D,
     line_a: Point2D,
@@ -938,30 +969,64 @@ def build_prop_i_22_triangle_from_segments(
     ):
         raise GeometryValidationError("Prop. I.22 requires triangle inequality on segments.")
 
-    base_line = Line2D(a, b)
+    # Păstrează A ca origine și construiește capătul B' la lungimea seg_f pe direcția AB
+    # (dacă B e deja la distanța seg_f, rămâne practic identic cu B).
+    dx_ab = b.x - a.x
+    dy_ab = b.y - a.y
+    len_ab = math.hypot(dx_ab, dy_ab)
+    if len_ab <= 1e-9:
+        raise GeometryValidationError("Prop. I.22 requires non-zero base direction.")
+    ux_ab = dx_ab / len_ab
+    uy_ab = dy_ab / len_ab
+    base_end = Point2D(a.x + ux_ab * seg_f, a.y + uy_ab * seg_f, "B")
+
+    base_line = Line2D(a, base_end)
+    ref_line_c = Line2D(a, c)
     circle_d = Circle2D(a, seg_d)
-    circle_e = Circle2D(b, seg_e)
+    circle_e = Circle2D(base_end, seg_e)
 
     intersections = intersect_circles(circle_d, circle_e)
     if intersections:
-        best = max(intersections, key=lambda p: (p.y, p.x))
+        # Preferă intersecția din semiplanul superior / mai departe de C ca să nu se lipească de eticheta C.
+        best = max(
+            intersections,
+            key=lambda p: (p.y, -math.hypot(p.x - c.x, p.y - c.y)),
+        )
         apex_f = Point2D(best.x, best.y, "F")
     else:
-        apex_f = Point2D((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + seg_f * 0.5, "F")
+        apex_f = Point2D(a.x + seg_f * 0.5, a.y + seg_d * 0.5, "F")
 
     side_af = Line2D(a, apex_f)
-    side_bf = Line2D(b, apex_f)
+    side_bf = Line2D(base_end, apex_f)
 
     steps = (
-        ProofStep("I.22.1", "Given three segments and ray from A", "Given", StepKind.GIVEN, (a, b, c, base_line)),
-        ProofStep("I.22.2", "Cut segments equal to D, E, F along ray", "Postulate 3 & Prop. I.3", StepKind.CIRCLE, (circle_d,)),
-        ProofStep("I.22.3", "Intersect circles centered at cut points", "Postulate 3 & Prop. I.20", StepKind.INTERSECTION, (circle_e, apex_f)),
+        ProofStep(
+            "I.22.1",
+            "Given three segments (D, E, F) and ray from A",
+            "Given",
+            StepKind.GIVEN,
+            (a, base_end, c, base_line, ref_line_c),
+        ),
+        ProofStep(
+            "I.22.2",
+            "Cut base AB equal to F and draw circle C(A, D)",
+            "Postulate 3 & Prop. I.3",
+            StepKind.CIRCLE,
+            (base_line, circle_d),
+        ),
+        ProofStep(
+            "I.22.3",
+            "Intersect circle C(B, E) with C(A, D) at F",
+            "Postulate 3 & Prop. I.20",
+            StepKind.INTERSECTION,
+            (circle_e, apex_f),
+        ),
         ProofStep(
             "I.22.4",
-            "Join intersection to form required triangle",
+            "Join AF and BF to complete triangle ABF",
             "Postulate 1 & Prop. I.22",
             StepKind.CONCLUSION,
-            (apex_f, base_line, side_af, side_bf),
+            (a, base_end, apex_f, base_line, side_af, side_bf),
         ),
     )
     return ProofNode(
